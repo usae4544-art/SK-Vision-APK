@@ -218,10 +218,45 @@ button.sel{border-color:var(--acc);color:var(--acc);background:rgba(94,224,255,.
   </div>
 </div>
 
+<script>
+window.__skReady = false;
+window.__skQueued = false;
+document.getElementById('go').addEventListener('click', function () {
+  if (window.__skReady && window.__skStart) { window.__skStart(); return; }
+  window.__skQueued = true;
+  this.disabled = true;
+  document.getElementById('st').textContent = 'Loading 3D engine…';
+});
+window.addEventListener('error', function (e) {
+  var st = document.getElementById('st');
+  if (st && !window.__skReady) {
+    st.textContent = 'Startup error: ' + (e.message || 'Check connection');
+    var g = document.getElementById('go'); if (g) g.disabled = false;
+  }
+});
+</script>
+
 <script type="module">
-import * as THREE from 'three';
-import {CSS3DRenderer, CSS3DObject} from 'three/addons/renderers/CSS3DRenderer.js';
-{
+(async () => {
+const THREE_URLS = [
+  ['https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js', 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/renderers/CSS3DRenderer.js'],
+  ['https://unpkg.com/three@0.160.0/build/three.module.js', 'https://unpkg.com/three@0.160.0/examples/jsm/renderers/CSS3DRenderer.js']
+];
+let THREE, CSS3DRenderer, CSS3DObject;
+for (const [coreUrl, cssUrl] of THREE_URLS){
+  try {
+    THREE = await import(coreUrl);
+    ({CSS3DRenderer, CSS3DObject} = await import(cssUrl));
+    break;
+  } catch {}
+}
+if (!THREE || !CSS3DRenderer){
+  const st = document.getElementById('st'), go = document.getElementById('go');
+  if (st) st.textContent = 'Could not load 3D engine. Check internet and tap Start again.';
+  if (go) go.disabled = false;
+  return;
+}
+try {
 const $ = s => document.querySelector(s);
 const cam = $('#cam'), hc = $('#hands'), fxc = $('#fx'), glc = $('#gl');
 const hx = hc.getContext('2d'), fx = fxc.getContext('2d');
@@ -229,6 +264,8 @@ const IS_IOS = /iP(hone|ad|od)/i.test(navigator.userAgent);
 const IS_ANDROID_APP = !!(window.SKAndroid);
 
 let W = innerWidth, H = innerHeight, flatO = null, flatSaved = null;
+let ringOn = false, ringKeep = 0, ringX = 0, ringY = 0;
+let hoverEl = null, dwellEl = null, dwellT = 0, dwellDone = null;
 const GL_DPR = Math.min(devicePixelRatio || 1, 1.5);
 const FX_DPR = Math.min(devicePixelRatio || 1, 1.25);
 const UP = new THREE.Vector3(0, 1, 0), Z_AXIS = new THREE.Vector3(0, 0, 1);
@@ -266,7 +303,9 @@ function playTone(freq, dur = 0.06, type = 'sine', vol = 0.08, sweep = 0){
 const camera = new THREE.PerspectiveCamera(66, W / H, 1, 24000);
 const scene = new THREE.Scene(), glScene = new THREE.Scene();
 const css = new CSS3DRenderer(); $('#world').appendChild(css.domElement); $('#world').style.visibility = 'hidden';
-const gl = new THREE.WebGLRenderer({canvas: glc, alpha: true, antialias: true, powerPreference: 'high-performance'});
+let gl;
+try { gl = new THREE.WebGLRenderer({canvas: glc, alpha: true, antialias: true, powerPreference: 'high-performance'}); }
+catch { gl = new THREE.WebGLRenderer({canvas: glc, alpha: true, antialias: false}); }
 gl.setPixelRatio(GL_DPR); gl.setClearColor(0x000000, 0);
 const hemiLight = new THREE.HemisphereLight(0xeef6ff, 0x334455, 1.55); glScene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight(0xffffff, 2.0); sunLight.position.set(800, 1600, 900); glScene.add(sunLight);
@@ -320,7 +359,7 @@ const scanC = document.createElement('canvas'); scanC.width = SCAN_W; scanC.heig
 const scanX = scanC.getContext('2d', {willReadFrequently: true});
 let currLum = new Uint8Array(SCAN_N), prevLum = new Uint8Array(SCAN_N), hasPrevLum = false;
 
-let ori = null, oriIsAbs = false, lastOriTs = 0, motionOK = false;
+let ori = null, oriIsAbs = false, oriNonZero = false, lastOriTs = 0, motionOK = false;
 let visYaw = 0, visPitch = 0, gyroRate = 0, accX = 0, accY = 0, accZ = 0;
 const qT = new THREE.Quaternion(), qz = new THREE.Quaternion(), E = new THREE.Euler();
 const q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
@@ -329,6 +368,8 @@ function onOri(e, abs){
   if (e.alpha == null || e.beta == null || e.gamma == null) return;
   if (oriIsAbs && !abs) return;
   if (abs) oriIsAbs = true;
+  if (!oriNonZero && Math.abs(e.alpha) + Math.abs(e.beta) + Math.abs(e.gamma) > 0.01) oriNonZero = true;
+  if (!oriNonZero) return;
   ori = e; lastOriTs = performance.now(); motionOK = true;
 }
 addEventListener('deviceorientationabsolute', e => onOri(e, true));
@@ -414,8 +455,11 @@ function updateAnchorVisual(targetPos){
 
 function sampleCameraVision(dt){
   if (cam.readyState < 2 || !cam.videoWidth || !cam.videoHeight) return;
-  scanX.drawImage(cam, 0, 0, SCAN_W, SCAN_H);
-  const img = scanX.getImageData(0, 0, SCAN_W, SCAN_H).data;
+  let img;
+  try {
+    scanX.drawImage(cam, 0, 0, SCAN_W, SCAN_H);
+    img = scanX.getImageData(0, 0, SCAN_W, SCAN_H).data;
+  } catch { return; }
   let rSum = 0, gSum = 0, bSum = 0, cnt = 0;
   for (let i = 0, p = 0; i < SCAN_N; i++, p += 4){
     const r = img[p], g = img[p + 1], b = img[p + 2];
@@ -1134,6 +1178,7 @@ const APPS = [
 const ringEl = $('#ring');
 function buildRing(){
   if (!ringEl) return;
+  if (hoverEl && hoverEl.closest('#ring')){ setHover(null); dwellEl = null; dwellT = 0; }
   const inner = APPS.slice(0, 6), outer = APPS.slice(6);
   const R1 = 92, R2 = Math.min(176, Math.max(146, W * 0.37));
   const btnHtml = ([n, ic, c, a, u], ang, R, idx) =>
@@ -1145,7 +1190,6 @@ function buildRing(){
 }
 buildRing();
 addEventListener('resize', buildRing);
-let ringOn = false, ringKeep = 0, ringX = 0, ringY = 0;
 function showRing(x, y){
   ringOn = true; ringKeep = 3.6; ringEl.hidden = false; ringX = x; ringY = y; ringAt(x, y, 1);
   if (hoverEl && hoverEl.closest('#ring')){ setHover(null); dwellEl = null; dwellT = 0; }
@@ -1422,9 +1466,17 @@ function toScr(p){
 }
 
 async function loadHands(st){
-  const base = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-  const {FilesetResolver, HandLandmarker} = await import(base + '/vision_bundle.mjs');
-  const files = await FilesetResolver.forVisionTasks(base + '/wasm');
+  const cdns = ['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', 'https://unpkg.com/@mediapipe/tasks-vision@0.10.14'];
+  let loaded = null, lastErr;
+  for (const base of cdns){
+    try {
+      const {FilesetResolver, HandLandmarker} = await import(base + '/vision_bundle.mjs');
+      const files = await FilesetResolver.forVisionTasks(base + '/wasm');
+      loaded = {HandLandmarker, files}; break;
+    } catch (e) { lastErr = e; }
+  }
+  if (!loaded) throw lastErr || new Error('MediaPipe load failed');
+  const {HandLandmarker, files} = loaded;
   const opts = d => ({baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d},
     runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .48, minTrackingConfidence: .48});
   try { hl = await HandLandmarker.createFromOptions(files, opts('GPU')); }
@@ -1433,7 +1485,7 @@ async function loadHands(st){
 
 let handsPaused = false;
 function track(now){
-  if (handsPaused || scanning || !hl || cam.readyState < 2 || cam.currentTime === lastCamT) return;
+  if (handsPaused || scanning || !hl || cam.readyState < 2 || !cam.videoWidth || !cam.videoHeight || cam.currentTime === lastCamT) return;
   lastCamT = cam.currentTime;
   // Adaptive frame pacing: keep 60fps render silky even if device MediaPipe takes >18ms
   if (perfMode === 'auto' && lastTrackMs > 18 && (++trackSkip & 1)) return;
@@ -1459,9 +1511,8 @@ function track(now){
 
 /* ---------- 5-Finger Analysis & 3D Articulated Rendering ---------- */
 const cur = {x: 0, y: 0, on: false};
-let pinching = false, midPinching = false, midZoom = null, hoverEl = null, pend = null;
+let pinching = false, midPinching = false, midZoom = null, pend = null;
 let palmT = 0, palmPos = null, palmSize = 80, fistT = 0, peaceT = 0, thumbT = 0;
-let dwellEl = null, dwellT = 0, dwellDone = null;
 const dwellNeed = () => hoverEl && hoverEl.classList.contains('key') ? .34 : hoverEl && hoverEl.classList.contains('app') ? .36 : .5;
 
 function pick(x, y){
@@ -2014,9 +2065,12 @@ async function openCamera(){
 }
 
 /* ---------- start ---------- */
-$('#go').addEventListener('click', async () => {
-  const stEl = $('#st'), st = t => stEl.textContent = t;
-  $('#go').disabled = true;
+let starting = false;
+async function startApp(){
+  if (starting) return;
+  starting = true;
+  const stEl = $('#st'), st = t => { if (stEl) stEl.textContent = t; };
+  const goBtn = $('#go'); if (goBtn) goBtn.disabled = true;
   try {
     if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function')
       motionOK = (await DeviceOrientationEvent.requestPermission()) === 'granted';
@@ -2028,12 +2082,15 @@ $('#go').addEventListener('click', async () => {
   try {
     st('Opening camera…');
     await openCamera();
-  } catch {
-    st('Camera permission needed. Allow camera access and try again.'); $('#go').disabled = false; return;
+  } catch (err) {
+    st('Camera permission needed. Allow camera access and tap Start again.');
+    starting = false;
+    if (goBtn) goBtn.disabled = false;
+    return;
   }
 
   // Start guided 3D Room Scan immediately while MediaPipe downloads in parallel!
-  $('#start').remove();
+  const startEl = $('#start'); if (startEl) startEl.remove();
   resetRoomScan();
   scanning = true;
   $('#world').style.visibility = 'hidden';
@@ -2052,8 +2109,16 @@ $('#go').addEventListener('click', async () => {
   addEventListener('pagehide', saveLayout);
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveLayout(); });
   setInterval(() => { if (!scanning) saveLayout(); }, 3000);
-});
 }
+window.__skStart = startApp;
+window.__skReady = true;
+if (window.__skQueued) startApp();
+} catch (err) {
+  const st = document.getElementById('st'), go = document.getElementById('go');
+  if (st) st.textContent = 'Init error: ' + (err && err.message ? err.message : String(err));
+  if (go) go.disabled = false;
+}
+})();
 </script>
 </body>
 </html>

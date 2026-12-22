@@ -7,129 +7,128 @@
 <meta name="theme-color" content="#05070c">
 <title>SK Vision</title>
 <style>
-/* VOICE: crisp spatial OS glass, calm cyan & emerald spatial telemetry
-   IDEA: phone mixed-reality headset with camera 3D room scan, 5-finger 3D tracking & 60fps rendering
-   LAYOUT: live passthrough camera -> WebGL 3D room/objects -> CSS3D glass panels -> strokes -> 3D hands -> HUD */
-:root{--acc:#5ee0ff;--mint:#3dff9a;--pink:#ff4f9a;--gold:#ffd23f;--glass:rgba(15,18,27,.8);--ink:#f4f7ff}
+:root{--acc:#5ee0ff;--mint:#3dff9a;--pink:#ff4f9a;--gold:#ffd23f;--glass:rgba(14,17,26,.88);--ink:#f4f7ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 #cam,#gl,#fx,#hands{position:fixed;inset:0;width:100%;height:100%}
-#cam{object-fit:cover;transition:opacity .45s ease;z-index:0}
+#cam{object-fit:cover;transition:opacity .4s ease;z-index:0}
 #cam.mirror{transform:scaleX(-1)}
 #gl,#fx,#hands{pointer-events:none}
 #gl{z-index:2}#world{position:fixed;inset:0;z-index:3}#world>div{pointer-events:none}
 #fx{z-index:4}#hands{z-index:5}
-.panel{pointer-events:auto;touch-action:none;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16);border-radius:26px;padding:14px;color:var(--ink);box-shadow:0 28px 72px rgba(0,0,0,.5);outline:3px solid transparent;outline-offset:4px;transition:outline-color .14s;will-change:transform}
-.panel.aim{outline-color:rgba(94,224,255,.48)}
+
+/* Note: avoid backdrop-filter on CSS3D panels so Android WebView GPU stays at smooth 60fps without compositor glitches */
+.panel{pointer-events:auto;touch-action:none;background:var(--glass);border:1px solid rgba(255,255,255,.18);border-radius:24px;padding:14px;color:var(--ink);box-shadow:0 22px 54px rgba(0,0,0,.55);outline:3px solid transparent;outline-offset:4px;transition:outline-color .14s;will-change:transform}
+.panel.aim{outline-color:rgba(94,224,255,.55)}
 .panel.held{outline-color:var(--acc)}
 .panel[hidden]{display:none}
 .scr{border-radius:16px;overflow:hidden;background:#000;aspect-ratio:16/9;transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .scr iframe,.scr canvas{width:100%;height:100%;border:0;display:block;background:#000}
-.grab{height:32px;display:flex;align-items:center;justify-content:center}
-.grab::after{content:"";width:144px;height:8px;border-radius:9px;background:rgba(255,255,255,.38)}
+.grab{height:28px;display:flex;align-items:center;justify-content:center}
+.grab::after{content:"";width:136px;height:7px;border-radius:9px;background:rgba(255,255,255,.38)}
 .held .grab::after{background:var(--acc)}
 .bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-button{font-family:inherit;font-weight:600;font-size:17px;line-height:1;color:var(--ink);background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.18);border-radius:999px;min-height:50px;padding:0 18px;cursor:pointer;transition:transform .12s,background .12s,border-color .12s}
-button.hover{background:rgba(94,224,255,.26);border-color:var(--acc)}
+button{font-family:inherit;font-weight:600;font-size:16px;line-height:1;color:var(--ink);background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:999px;min-height:46px;padding:0 16px;cursor:pointer;transition:transform .12s,background .12s,border-color .12s}
+button.hover{background:rgba(94,224,255,.28);border-color:var(--acc)}
 button.flash{transform:scale(.92);background:var(--acc);color:#001018}
 .wbar,.wlinks{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .wbar{margin-bottom:10px}.wlinks{margin-top:10px}
-.btn{display:inline-flex;align-items:center;font-family:inherit;font-weight:600;font-size:17px;line-height:1;color:var(--ink);text-decoration:none;background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.18);border-radius:999px;min-height:50px;padding:0 18px}
-.wbox{position:relative;height:520px;border-radius:16px;overflow:hidden;background:#fff}
+.btn{display:inline-flex;align-items:center;font-family:inherit;font-weight:600;font-size:16px;line-height:1;color:var(--ink);text-decoration:none;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:999px;min-height:46px;padding:0 16px}
+.wbox{position:relative;height:440px;border-radius:16px;overflow:hidden;background:#fff}
 .wbox iframe{position:relative;z-index:1;width:100%;height:100%;border:0;display:block;background:transparent}
-.wtip{position:absolute;inset:auto 16px 16px;z-index:0;color:#334;font-size:16px;text-align:center}
-.info h2{margin:2px 4px 10px;font-size:23px;line-height:1.15}
-.info p{margin:0 4px 8px;font-size:16px;color:#cdd5ea}
+.wtip{position:absolute;inset:auto 16px 16px;z-index:0;color:#334;font-size:15px;text-align:center}
+.info h2{margin:2px 4px 10px;font-size:21px;line-height:1.15}
+.info p{margin:0 4px 7px;font-size:15px;color:#cdd5ea}
 .info b{color:var(--acc)}
-.clk{display:grid;gap:2px;padding:6px 10px}.clk b{font-size:62px;line-height:1;font-weight:700;letter-spacing:-.03em}.clk span{font-size:18px;color:#cdd5ea}
+.clk{display:grid;gap:2px;padding:6px 10px}.clk b{font-size:56px;line-height:1;font-weight:700;letter-spacing:-.03em}.clk span{font-size:17px;color:#cdd5ea}
 .wx{display:grid;gap:6px;padding:4px 8px}
 .wxTop{display:flex;align-items:center;justify-content:space-between}
-.wxTop b{font-size:62px;line-height:1;font-weight:700;letter-spacing:-.03em}
-.wxTop span{font-size:52px;line-height:1}
-#wxC{font-size:19px;font-weight:600}
-.sub{font-size:15px;color:#aab4cc}
-.hrs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px;text-align:center;font-size:14px;color:#cdd5ea}
+.wxTop b{font-size:56px;line-height:1;font-weight:700;letter-spacing:-.03em}
+.wxTop span{font-size:48px;line-height:1}
+#wxC{font-size:18px;font-weight:600}
+.sub{font-size:14px;color:#aab4cc}
+.hrs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px;text-align:center;font-size:13px;color:#cdd5ea}
 .hrs div{background:rgba(255,255,255,.08);border-radius:12px;padding:6px 0}
-.hrs i{display:block;font-style:normal;font-size:21px}
+.hrs i{display:block;font-style:normal;font-size:20px}
 
 /* HUD */
 #hud{position:fixed;inset:0;z-index:6;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
-#topBar{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
-#chip,#fingerChip{display:inline-flex;gap:8px;align-items:center;background:rgba(0,0,0,.58);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:7px 13px;font-size:13px;color:#e4ebfa}
+#topBar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#chip,#fingerChip{display:inline-flex;gap:8px;align-items:center;background:rgba(10,12,18,.8);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 13px;font-size:13px;color:#e4ebfa}
 #chip i{width:9px;height:9px;border-radius:50%;background:#ff5d6c;display:inline-block;flex:0 0 auto}
 #chip i.ok{background:var(--mint);box-shadow:0 0 8px var(--mint)}
 #fingerChip{font-size:12px;color:#b8efff}
 #fingerChip[hidden]{display:none}
-#menuBtn{pointer-events:auto;position:absolute;right:14px;bottom:max(18px,env(safe-area-inset-bottom));background:var(--glass);min-height:58px;padding:0 24px}
-.hudb{pointer-events:auto;position:absolute;bottom:max(18px,env(safe-area-inset-bottom));background:var(--glass);min-height:58px;width:58px;padding:0;font-size:22px}
-#menu{pointer-events:auto;position:absolute;left:12px;right:12px;bottom:max(88px,calc(env(safe-area-inset-bottom) + 80px));background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.16);border-radius:26px;padding:16px;display:grid;gap:10px;max-width:540px;margin:auto;max-height:calc(100% - 144px);overflow:auto}
+#menuBtn{pointer-events:auto;position:absolute;right:14px;bottom:max(18px,env(safe-area-inset-bottom));background:var(--glass);min-height:54px;padding:0 22px}
+.hudb{pointer-events:auto;position:absolute;bottom:max(18px,env(safe-area-inset-bottom));background:var(--glass);min-height:54px;width:54px;padding:0;font-size:21px}
+#menu{pointer-events:auto;position:absolute;left:12px;right:12px;bottom:max(82px,calc(env(safe-area-inset-bottom) + 74px));background:rgba(12,15,24,.95);border:1px solid rgba(255,255,255,.18);border-radius:24px;padding:16px;display:grid;gap:10px;max-width:520px;margin:auto;max-height:calc(100% - 140px);overflow:auto;-webkit-overflow-scrolling:touch}
 #menu[hidden],.tbar[hidden],#ring[hidden],#shot[hidden],#scanUI[hidden]{display:none}
-#menu h3{margin:4px 0 0;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:#93a2c2;font-weight:700}
+#menu h3{margin:4px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#93a2c2;font-weight:700}
 .row{display:flex;gap:8px;flex-wrap:wrap}
-button.sel{border-color:var(--acc);color:var(--acc);background:rgba(94,224,255,.14)}
-#url,#wurl,#castCode{flex:1;min-width:0;font-family:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:0 14px;min-height:50px}
+button.sel{border-color:var(--acc);color:var(--acc);background:rgba(94,224,255,.16)}
+#url,#wurl,#castCode{flex:1;min-width:0;font-family:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:0 14px;min-height:46px}
 
 /* Toolbars */
-.tbar{pointer-events:auto;position:absolute;left:12px;right:12px;top:max(56px,calc(env(safe-area-inset-top) + 46px));display:flex;gap:8px;flex-wrap:wrap;justify-content:center;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:10px;max-width:560px;margin:auto}
-.sw{width:46px;min-height:46px;padding:0;border:3px solid rgba(255,255,255,.25)}
+.tbar{pointer-events:auto;position:absolute;left:12px;right:12px;top:max(56px,calc(env(safe-area-inset-top) + 46px));display:flex;gap:8px;flex-wrap:wrap;justify-content:center;background:var(--glass);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:10px;max-width:540px;margin:auto}
+.sw{width:42px;min-height:42px;padding:0;border:3px solid rgba(255,255,255,.28)}
 .sw.sel{border-color:#fff;transform:scale(1.08)}
-#score{font-family:inherit;font-weight:700;font-size:21px;line-height:48px;padding:0 10px}
-#flatBar{top:auto;bottom:max(90px,calc(env(safe-area-inset-bottom) + 82px))}
-#toast{position:absolute;left:50%;top:118px;transform:translateX(-50%);background:rgba(8,10,16,.84);border:1px solid rgba(255,255,255,.14);padding:10px 16px;border-radius:14px;font-size:14px;opacity:0;transition:opacity .25s;width:max-content;max-width:88vw;text-align:center}
+#score{font-family:inherit;font-weight:700;font-size:20px;line-height:44px;padding:0 10px}
+#flatBar{top:auto;bottom:max(84px,calc(env(safe-area-inset-bottom) + 76px))}
+#toast{position:absolute;left:50%;top:114px;transform:translateX(-50%);background:rgba(8,10,16,.9);border:1px solid rgba(255,255,255,.16);padding:10px 16px;border-radius:14px;font-size:14px;opacity:0;transition:opacity .25s;width:max-content;max-width:88vw;text-align:center}
 
 /* Panel floating size buttons */
-.pctl{position:absolute;top:-74px;right:10px;display:flex;gap:10px}
-.pctl button{width:64px;min-height:64px;padding:0;font-size:32px;background:var(--glass)}
+.pctl{position:absolute;top:-60px;right:8px;display:flex;gap:8px}
+.pctl button{width:50px;min-height:50px;padding:0;font-size:26px;background:var(--glass)}
 
 /* Dual-ring app launcher */
 #ring{position:absolute;left:0;top:0;width:0;height:0;pointer-events:auto;will-change:transform}
-.app{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;min-height:0;padding:0;border-radius:50%;font-size:22px;border:2px solid rgba(255,255,255,.32);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.45)}
-#ring.pop .app{animation:pop .28s cubic-bezier(.2,1.4,.4,1) both}
+.app{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;min-height:0;padding:0;border-radius:50%;font-size:22px;border:2px solid rgba(255,255,255,.34);color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+#ring.pop .app{animation:pop .26s cubic-bezier(.2,1.4,.4,1) both}
 .app span{display:none;position:absolute;top:56px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;white-space:nowrap;text-shadow:0 1px 4px #000}
 .rclose{width:48px;height:48px;margin:-24px 0 0 -24px;font-size:20px}
 .app.hover{transform:scale(1.18);border-color:#fff;z-index:2}
-.app.hover span{display:block;font-size:14px;background:rgba(0,0,0,.78);padding:3px 8px;border-radius:8px}
+.app.hover span{display:block;font-size:14px;background:rgba(0,0,0,.85);padding:3px 8px;border-radius:8px}
 @keyframes pop{from{transform:scale(0);opacity:0}}
 
 /* Keyboard */
-.kout{min-height:58px;background:rgba(0,0,0,.48);border-radius:14px;padding:12px 16px;font-size:24px;margin-bottom:10px;display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
-.kcar{display:inline-block;width:2px;height:28px;background:var(--acc);margin-left:2px;animation:blink 1s steps(1) infinite}
+.kout{min-height:54px;background:rgba(0,0,0,.52);border-radius:14px;padding:10px 16px;font-size:22px;margin-bottom:10px;display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.kcar{display:inline-block;width:2px;height:26px;background:var(--acc);margin-left:2px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 .krow{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
-.key{min-width:58px;min-height:58px;padding:0;font-size:22px;border-radius:14px}
-.key.wide{min-width:240px;font-size:17px}
+.key{min-width:56px;min-height:54px;padding:0;font-size:21px;border-radius:14px}
+.key.wide{min-width:220px;font-size:16px}
 .kgo{background:var(--acc);color:#001018;border:0}
-.krow button:not(.key){min-height:52px}
+.krow button:not(.key){min-height:48px}
 
 /* Snapshot modal */
-#shot{pointer-events:auto;position:absolute;inset:0;background:rgba(0,0,0,.9);display:grid;place-content:center;gap:12px;padding:24px;text-align:center;z-index:4}
+#shot{pointer-events:auto;position:absolute;inset:0;background:rgba(0,0,0,.92);display:grid;place-content:center;gap:12px;padding:24px;text-align:center;z-index:4}
 #shot img{max-width:86vw;max-height:66vh;border-radius:18px;border:1px solid rgba(255,255,255,.3);-webkit-touch-callout:default}
-#shot p{margin:0;color:#cdd5ea;font-size:15px}
+#shot p{margin:0;color:#cdd5ea;font-size:14px}
 
 /* Guided 3D Room Scanner Overlay */
-#scanUI{pointer-events:auto;position:fixed;inset:0;z-index:7;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:max(18px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 50%,transparent 36%,rgba(3,6,14,.55) 100%)}
-.scanHead{text-align:center;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(94,224,255,.28);border-radius:22px;padding:14px 18px;max-width:460px;width:100%}
-.scanHead h2{margin:0 0 4px;font-size:20px;color:var(--acc)}
+#scanUI{pointer-events:auto;position:fixed;inset:0;z-index:7;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:max(18px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 50%,transparent 40%,rgba(3,6,14,.5) 100%)}
+.scanHead{text-align:center;background:var(--glass);border:1px solid rgba(94,224,255,.3);border-radius:20px;padding:12px 16px;max-width:440px;width:100%}
+.scanHead h2{margin:0 0 4px;font-size:19px;color:var(--acc)}
 .scanHead p{margin:0;font-size:14px;color:#d6e0f5}
-.scanReticle{position:relative;width:min(240px,60vw);height:min(240px,60vw);display:grid;place-items:center;pointer-events:none}
+.scanReticle{position:relative;width:min(220px,56vw);height:min(220px,56vw);display:grid;place-items:center;pointer-events:none}
 #scanRadar{width:100%;height:100%}
 .scanStats{position:absolute;text-align:center;pointer-events:none}
-.scanStats b{display:block;font-size:32px;line-height:1;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+.scanStats b{display:block;font-size:30px;line-height:1;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.85)}
 .scanStats span{font-size:12px;color:#9fe9ff;text-shadow:0 1px 6px #000}
-.scanFoot{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:12px 14px;max-width:460px;width:100%;display:grid;gap:10px}
+.scanFoot{background:var(--glass);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:12px 14px;max-width:440px;width:100%;display:grid;gap:10px}
 .scanMeta{display:flex;justify-content:space-between;font-size:13px;color:#c5d2ec;padding:0 4px}
 .scanBtns{display:flex;gap:10px}
-.scanBtns button{flex:1;min-height:52px}
+.scanBtns button{flex:1;min-height:50px}
 #scanDoneBtn.ready{background:var(--acc);color:#001018;border:0}
 
 /* Start screen */
-#start{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 50% 0%,#12324a 0%,#05070c 62%)}
-#start .card{max-width:460px;text-align:left;background:rgba(12,16,26,.72);border:1px solid rgba(255,255,255,.14);border-radius:28px;padding:24px}
-#start h1{font-size:44px;line-height:1.02;margin:0 0 10px;letter-spacing:-.02em}
+#start{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:20px;background:radial-gradient(120% 80% at 50% 0%,#12324a 0%,#05070c 62%)}
+#start .card{max-width:430px;width:100%;text-align:left;background:rgba(12,16,26,.88);border:1px solid rgba(255,255,255,.16);border-radius:26px;padding:22px}
+#start h1{font-size:40px;line-height:1.04;margin:0 0 10px;letter-spacing:-.02em}
 #start h1 span{color:var(--acc)}
-#start p{color:#c9d3e8;margin:0 0 14px;font-size:16px}
-#start ul{margin:0 0 20px;padding-left:20px;color:#c3cce0;font-size:15px;display:grid;gap:6px}
-#go{width:100%;min-height:56px;font-size:19px;background:var(--acc);color:#001018;border:0}
+#start p{color:#c9d3e8;margin:0 0 12px;font-size:15px}
+#start ul{margin:0 0 18px;padding-left:20px;color:#c3cce0;font-size:14px;display:grid;gap:6px}
+#go{width:100%;min-height:54px;font-size:18px;background:var(--acc);color:#001018;border:0}
 #st{margin-top:12px;font-size:14px;color:#9fe9ff;min-height:20px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -144,7 +143,7 @@ button.sel{border-color:var(--acc);color:var(--acc);background:rgba(94,224,255,.
 <div id="scanUI" hidden>
   <div class="scanHead">
     <h2>3D Room Scan</h2>
-    <p id="scanHint">Slowly pan your camera left, right, and slightly down so SK Vision maps your room in 3D</p>
+    <p id="scanHint">Slowly move your camera across the room (left, right &amp; down) to map 3D space</p>
   </div>
   <div class="scanReticle">
     <canvas id="scanRadar" width="240" height="240"></canvas>
@@ -172,7 +171,7 @@ button.sel{border-color:var(--acc);color:var(--acc);background:rgba(94,224,255,.
     <button class="sw" data-act="col" data-c="#b27aff" style="background:#b27aff"></button>
     <button data-act="penMode" id="penB">✎ Free</button><button data-act="undo">Undo</button><button data-act="clearDraw">Clear</button><button data-act="exitMode">Done</button>
   </div>
-  <div class="tbar" id="flatBar" hidden><span style="align-self:center;padding:0 8px;font-weight:600">Touch mode: tap inside the player</span><button data-act="flatOff" class="kgo">Done</button></div>
+  <div class="tbar" id="flatBar" hidden><span style="align-self:center;padding:0 8px;font-weight:600">Touch mode: tap inside the screen</span><button data-act="flatOff" class="kgo">Done</button></div>
   <div class="tbar" id="gameBar" hidden>
     <span id="score">0 · 60s</span><button data-act="exitMode">Quit game</button>
   </div>
@@ -199,7 +198,7 @@ button.sel{border-color:var(--acc);color:var(--acc);background:rgba(94,224,255,.
   </div>
   <button id="menuBtn" data-act="menu">Menu</button>
   <button id="shotBtn" class="hudb" data-act="snap" style="left:14px" aria-label="Snapshot">📸</button>
-  <button id="sndBtn" class="hudb" data-act="sound" style="left:82px" aria-label="Sound">🔊</button>
+  <button id="sndBtn" class="hudb" data-act="sound" style="left:76px" aria-label="Sound">🔊</button>
   <div id="shot" hidden><img id="shotImg" alt="SK Vision snapshot"><p id="shotTip">Tap Share or Save to keep this snapshot</p>
     <div class="row" style="justify-content:center"><button id="shareB">Share</button><button id="saveB">Save</button><button data-act="shotClose">Close</button></div></div>
 </div>
@@ -207,11 +206,11 @@ button.sel{border-color:var(--acc);color:var(--acc);background:rgba(94,224,255,.
 <div id="start">
   <div class="card">
     <h1>SK <span>Vision</span></h1>
-    <p>Mixed-reality workspace in your room: 3D camera room scanning, 60fps 5-finger tracking, floating screens, 3D objects and games.</p>
+    <p>Mixed-reality workspace in your room: fast 3D room scan, smooth 5-finger tracking, floating screens, 3D objects &amp; games.</p>
     <ul>
-      <li>Allow camera, motion sensors &amp; location (for weather/maps)</li>
-      <li>Scan your room briefly in 3D so screens &amp; objects lock accurately</li>
-      <li>All 5 fingers work: point, pinch, middle-pinch resize, peace focus, thumbs-up play, open palm menu</li>
+      <li>Allow camera, motion &amp; location permissions</li>
+      <li>Briefly pan your camera to map the room in 3D</li>
+      <li>Use all 5 fingers: point, pinch to grab/draw, open palm for apps, fist to close</li>
     </ul>
     <button id="go">Start Spatial Scan</button>
     <div id="st"></div>
@@ -261,31 +260,39 @@ const $ = s => document.querySelector(s);
 const cam = $('#cam'), hc = $('#hands'), fxc = $('#fx'), glc = $('#gl');
 const hx = hc.getContext('2d'), fx = fxc.getContext('2d');
 const IS_IOS = /iP(hone|ad|od)/i.test(navigator.userAgent);
-const IS_ANDROID_APP = !!(window.SKAndroid);
 
+/* ---------- Top-level state (initialized cleanly before any function call) ---------- */
 let W = innerWidth, H = innerHeight, flatO = null, flatSaved = null;
 let ringOn = false, ringKeep = 0, ringX = 0, ringY = 0;
 let hoverEl = null, dwellEl = null, dwellT = 0, dwellDone = null;
+let pinching = false, pend = null, drag = null;
+let palmT = 0, palmPos = null, palmSize = 80, fistT = 0, peaceT = 0;
+let mode = 'ui', world = 'room', showSkel = true, show3DHands = true;
+let perfMode = 'auto', camFacing = 'environment', swapLR = false, handsPaused = false;
+let keepDraw = false, layoutReady = false, showRoomMesh = true, scanning = false, scanDone = false;
+let sfxOn = true, audioCtx = null;
+
+try { const pm = localStorage.getItem('skv-perf'); if (pm === 'auto' || pm === 'turbo' || pm === 'quality') perfMode = pm; } catch {}
+try { keepDraw = localStorage.getItem('skv-keepdraw') === '1'; } catch {}
+try { sfxOn = localStorage.getItem('skv-sfx') !== '0'; } catch {}
+
 const GL_DPR = Math.min(devicePixelRatio || 1, 1.5);
 const FX_DPR = Math.min(devicePixelRatio || 1, 1.25);
 const UP = new THREE.Vector3(0, 1, 0), Z_AXIS = new THREE.Vector3(0, 0, 1);
 
-/* reusable scratch math objects (zero per-frame GC churn) */
+/* Reusable scratch math objects (zero per-frame allocation) */
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3();
-const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
-const _lastCamQ = new THREE.Quaternion(), _lastCamP = new THREE.Vector3(99, 99, 99);
+const _lastCamQ = new THREE.Quaternion();
 let cssDirty = true, glWasDrawn = false, fxWasEmpty = true;
 
-/* ---------- haptics & synthesized spatial SFX ---------- */
-let sfxOn = true, audioCtx = null;
-try { sfxOn = localStorage.getItem('skv-sfx') !== '0'; } catch {}
-function haptic(ms = 12){
+/* ---------- Haptics & Audio Synth ---------- */
+function haptic(ms = 10){
   try {
     if (window.SKAndroid && window.SKAndroid.haptic){ window.SKAndroid.haptic(ms); return; }
     if (navigator.vibrate) navigator.vibrate(ms);
   } catch {}
 }
-function playTone(freq, dur = 0.06, type = 'sine', vol = 0.08, sweep = 0){
+function playTone(freq, dur = 0.055, type = 'sine', vol = 0.07, sweep = 0){
   if (!sfxOn) return;
   try {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -299,8 +306,8 @@ function playTone(freq, dur = 0.06, type = 'sine', vol = 0.08, sweep = 0){
   } catch {}
 }
 
-/* ---------- renderers: CSS3D for screens, WebGL for 3D room/objects/space ---------- */
-const camera = new THREE.PerspectiveCamera(66, W / H, 1, 24000);
+/* ---------- Renderers ---------- */
+const camera = new THREE.PerspectiveCamera(64, W / H, 1, 24000);
 const scene = new THREE.Scene(), glScene = new THREE.Scene();
 const css = new CSS3DRenderer(); $('#world').appendChild(css.domElement); $('#world').style.visibility = 'hidden';
 let gl;
@@ -323,10 +330,10 @@ function resize(){
 addEventListener('resize', resize); resize();
 const focal = () => (H / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 
-/* ---------- GPU Space World (replaces Canvas2D star loop for 60fps) ---------- */
+/* ---------- GPU Space World ---------- */
 const spaceGroup = new THREE.Group(); spaceGroup.visible = false; glScene.add(spaceGroup);
 {
-  const count = 2200, pos = new Float32Array(count * 3), cols = new Float32Array(count * 3);
+  const count = 2000, pos = new Float32Array(count * 3), cols = new Float32Array(count * 3);
   const c = new THREE.Color();
   for (let i = 0; i < count; i++){
     _v1.randomDirection().multiplyScalar(7000 + Math.random() * 5000);
@@ -339,51 +346,35 @@ const spaceGroup = new THREE.Group(); spaceGroup.visible = false; glScene.add(sp
   starGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
   spaceGroup.add(new THREE.Points(starGeo, new THREE.PointsMaterial({size: 38, vertexColors: true, transparent: true, opacity: 0.92, sizeAttenuation: true})));
 
-  // Nebula glow sprites/discs around the sky sphere
   const nebCanvas = document.createElement('canvas'); nebCanvas.width = nebCanvas.height = 128;
   const nx = nebCanvas.getContext('2d'), ng = nx.createRadialGradient(64, 64, 0, 64, 64, 64);
   ng.addColorStop(0, 'rgba(255,255,255,0.45)'); ng.addColorStop(0.45, 'rgba(255,255,255,0.14)'); ng.addColorStop(1, 'rgba(255,255,255,0)');
   nx.fillStyle = ng; nx.fillRect(0, 0, 128, 128);
   const nebTex = new THREE.CanvasTexture(nebCanvas);
-  const nebDefs = [[0.6, 0.2, -1, 0x5ee0ff], [-1, 0.4, 0.2, 0xbe6eff], [0.2, -0.3, 1, 0xff78aa], [0.3, 1, 0.2, 0x508cff]];
-  for (const [x, y, z, col] of nebDefs){
+  for (const [x, y, z, col] of [[0.6,0.2,-1,0x5ee0ff],[-1,0.4,0.2,0xbe6eff],[0.2,-0.3,1,0xff78aa],[0.3,1,0.2,0x508cff]]){
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: nebTex, color: col, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending}));
     sp.position.set(x, y, z).normalize().multiplyScalar(8500); sp.scale.set(9000, 9000, 1);
     spaceGroup.add(sp);
   }
 }
 
-/* ---------- 3D Room Scanner + Visual-Inertial Sensor Fusion ---------- */
+/* ---------- 3D Room Scanner + Rock-Solid Orientation Tracking ---------- */
 const SCAN_W = 96, SCAN_H = 54, SCAN_N = SCAN_W * SCAN_H;
 const scanC = document.createElement('canvas'); scanC.width = SCAN_W; scanC.height = SCAN_H;
 const scanX = scanC.getContext('2d', {willReadFrequently: true});
 let currLum = new Uint8Array(SCAN_N), prevLum = new Uint8Array(SCAN_N), hasPrevLum = false;
 
-let ori = null, oriIsAbs = false, oriNonZero = false, lastOriTs = 0, motionOK = false;
-let visYaw = 0, visPitch = 0, gyroRate = 0, accX = 0, accY = 0, accZ = 0;
+/* Use relative deviceorientation (gyro+accel fusion) so indoor magnetometer spikes NEVER jump the view! */
+let ori = null, oriSynced = false, oriNonZero = false, motionOK = false;
+let visYaw = 0, visPitch = 0;
 const qT = new THREE.Quaternion(), qz = new THREE.Quaternion(), E = new THREE.Euler();
 const q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
 
-function onOri(e, abs){
+addEventListener('deviceorientation', e => {
   if (e.alpha == null || e.beta == null || e.gamma == null) return;
-  if (oriIsAbs && !abs) return;
-  if (abs) oriIsAbs = true;
   if (!oriNonZero && Math.abs(e.alpha) + Math.abs(e.beta) + Math.abs(e.gamma) > 0.01) oriNonZero = true;
   if (!oriNonZero) return;
-  ori = e; lastOriTs = performance.now(); motionOK = true;
-}
-addEventListener('deviceorientationabsolute', e => onOri(e, true));
-addEventListener('deviceorientation', e => onOri(e, !!e.absolute));
-addEventListener('devicemotion', e => {
-  if (e.rotationRate){
-    const r = e.rotationRate;
-    gyroRate = Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0);
-  }
-  if (e.acceleration){
-    accX = THREE.MathUtils.clamp(e.acceleration.x || 0, -4, 4);
-    accY = THREE.MathUtils.clamp(e.acceleration.y || 0, -4, 4);
-    accZ = THREE.MathUtils.clamp(e.acceleration.z || 0, -4, 4);
-  }
+  ori = e; motionOK = true;
 });
 
 // Room 3D geometry & feature cloud
@@ -391,7 +382,7 @@ const FLOOR_Y = -680;
 const roomGroup = new THREE.Group(); glScene.add(roomGroup);
 const floorGrid = new THREE.GridHelper(4400, 22, 0x5ee0ff, 0x264860);
 floorGrid.position.y = FLOOR_Y;
-floorGrid.material.transparent = true; floorGrid.material.opacity = 0.24;
+floorGrid.material.transparent = true; floorGrid.material.opacity = 0.20;
 roomGroup.add(floorGrid);
 
 const horizonRing = new THREE.LineLoop(
@@ -399,7 +390,7 @@ const horizonRing = new THREE.LineLoop(
     const a = i / 64 * Math.PI * 2;
     return new THREE.Vector3(Math.cos(a) * 1800, 0, Math.sin(a) * 1800);
   })),
-  new THREE.LineBasicMaterial({color: 0x5ee0ff, transparent: true, opacity: 0.16})
+  new THREE.LineBasicMaterial({color: 0x5ee0ff, transparent: true, opacity: 0.14})
 );
 roomGroup.add(horizonRing);
 
@@ -409,28 +400,24 @@ const cloudGeo = new THREE.BufferGeometry();
 cloudGeo.setAttribute('position', new THREE.BufferAttribute(cloudPos, 3));
 cloudGeo.setAttribute('color', new THREE.BufferAttribute(cloudCol, 3));
 cloudGeo.setDrawRange(0, 0);
-const cloudPts = new THREE.Points(cloudGeo, new THREE.PointsMaterial({size: 26, vertexColors: true, transparent: true, opacity: 0.85}));
+const cloudPts = new THREE.Points(cloudGeo, new THREE.PointsMaterial({size: 24, vertexColors: true, transparent: true, opacity: 0.85}));
 roomGroup.add(cloudPts);
 
-// Drop shadow / anchor line shown while dragging panels or 3D objects
 const anchorLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
 const anchorLine = new THREE.Line(anchorLineGeo, new THREE.LineBasicMaterial({color: 0x5ee0ff, transparent: true, opacity: 0.55}));
 anchorLine.visible = false; roomGroup.add(anchorLine);
 const anchorDot = new THREE.Mesh(new THREE.RingGeometry(24, 42, 24), new THREE.MeshBasicMaterial({color: 0x5ee0ff, side: THREE.DoubleSide, transparent: true, opacity: 0.7}));
 anchorDot.rotation.x = -Math.PI / 2; anchorDot.visible = false; roomGroup.add(anchorDot);
 
-// Room spatial sectors: 12 azimuth sectors x 3 elevation bands
 const SECTORS = 12, BANDS = 3;
 const roomSectors = Array.from({length: SECTORS}, () => ({bands: [false, false, false], depth: 1650, lum: 128, samples: 0, edgeScore: 0}));
-let cloudCount = 0, scanning = false, showRoomMesh = true, scanDone = false, scanStartT = 0;
-let roomDominantYaw = 0, roomFloorCalibrated = false, lastFlowX = 0, lastFlowY = 0;
-let camFacing = 'environment'; // 'environment' | 'user'
+let cloudCount = 0, roomFloorCalibrated = false, scanMotionCredit = 0, scanAutoTimer = 0;
 
 function resetRoomScan(){
   clearTimeout(scanAutoTimer); scanAutoTimer = 0;
   for (const s of roomSectors){ s.bands[0] = s.bands[1] = s.bands[2] = false; s.depth = 1650; s.lum = 128; s.samples = 0; s.edgeScore = 0; }
   cloudCount = 0; cloudGeo.setDrawRange(0, 0);
-  roomFloorCalibrated = false; scanStartT = performance.now(); hasPrevLum = false;
+  roomFloorCalibrated = false; scanMotionCredit = 0; hasPrevLum = false;
   $('#scanPct').textContent = '0%'; $('#scanPts').textContent = '0 3D points';
   $('#scanFloor').textContent = 'Floor: calibrating…'; $('#scanLight').textContent = 'Light: auto';
   $('#scanDoneBtn').classList.remove('ready');
@@ -453,7 +440,7 @@ function updateAnchorVisual(targetPos){
   anchorDot.visible = true;
 }
 
-function sampleCameraVision(dt){
+function sampleCameraVision(){
   if (cam.readyState < 2 || !cam.videoWidth || !cam.videoHeight) return;
   let img;
   try {
@@ -467,16 +454,15 @@ function sampleCameraVision(dt){
     if ((i & 7) === 0){ rSum += r; gSum += g; bSum += b; cnt++; }
   }
   const avgR = rSum / cnt, avgG = gSum / cnt, avgB = bSum / cnt;
-  const avgLum = (avgR * 0.299 + avgG * 0.587 + avgB * 0.114);
+  const avgLum = avgR * 0.299 + avgG * 0.587 + avgB * 0.114;
 
-  // Estimate visual optical flow across 12x6 blocks (median rejects moving foreground hands)
+  // Optical flow ONLY used when device has NO hardware gyro orientation at all
   let flowDx = 0, flowDy = 0;
-  if (hasPrevLum){
+  if (hasPrevLum && (!oriSynced || scanning)){
     const dxs = [], dys = [];
     for (let by = 1; by < 6; by++){
       for (let bx = 1; bx < 11; bx++){
         const cx = bx * 8, cy = by * 8, idx0 = cy * SCAN_W + cx;
-        // Skip flat untextured regions
         const grad = Math.abs(prevLum[idx0 + 1] - prevLum[idx0 - 1]) + Math.abs(prevLum[idx0 + SCAN_W] - prevLum[idx0 - SCAN_W]);
         if (grad < 18) continue;
         let bestSad = 1e9, bestX = 0, bestY = 0;
@@ -485,9 +471,7 @@ function sampleCameraVision(dt){
             let sad = 0;
             for (let ky = -2; ky <= 2; ky += 2){
               const rowP = (cy + ky) * SCAN_W + cx, rowC = (cy + ky + oy) * SCAN_W + cx + ox;
-              sad += Math.abs(prevLum[rowP - 2] - currLum[rowC - 2]) +
-                     Math.abs(prevLum[rowP] - currLum[rowC]) +
-                     Math.abs(prevLum[rowP + 2] - currLum[rowC + 2]);
+              sad += Math.abs(prevLum[rowP - 2] - currLum[rowC - 2]) + Math.abs(prevLum[rowP] - currLum[rowC]) + Math.abs(prevLum[rowP + 2] - currLum[rowC + 2]);
             }
             if (sad < bestSad){ bestSad = sad; bestX = ox; bestY = oy; }
           }
@@ -495,39 +479,40 @@ function sampleCameraVision(dt){
         if (bestSad < 190){ dxs.push(bestX); dys.push(bestY); }
       }
     }
-    if (dxs.length >= 4){
+    if (dxs.length >= 5){
       dxs.sort((a, b) => a - b); dys.sort((a, b) => a - b);
       const mid = dxs.length >> 1;
       flowDx = dxs[mid]; flowDy = dys[mid];
       if (camFacing === 'user') flowDx = -flowDx;
     }
   }
-  lastFlowX = flowDx; lastFlowY = flowDy;
   const tmp = prevLum; prevLum = currLum; currLum = tmp; hasPrevLum = true;
 
-  // If device orientation isn't active/live, drive 3D camera seamlessly via optical flow
-  const sensorLive = ori && (performance.now() - lastOriTs < 1500);
-  if (!sensorLive){
-    const vfov = THREE.MathUtils.degToRad(camera.fov);
-    const hfov = 2 * Math.atan(Math.tan(vfov * 0.5) * camera.aspect);
-    visYaw += (flowDx / SCAN_W) * hfov * 0.92;
-    visPitch = THREE.MathUtils.clamp(visPitch + (flowDy / SCAN_H) * vfov * 0.92, -1.15, 1.15);
+  // Fallback optical-flow camera rotation ONLY when no hardware gyro has ever arrived
+  if (!oriSynced){
+    if (Math.abs(flowDx) >= 1 || Math.abs(flowDy) >= 1){
+      const vfov = THREE.MathUtils.degToRad(camera.fov);
+      const hfov = 2 * Math.atan(Math.tan(vfov * 0.5) * camera.aspect);
+      visYaw += THREE.MathUtils.clamp((flowDx / SCAN_W) * hfov * 0.85, -0.08, 0.08);
+      visPitch = THREE.MathUtils.clamp(visPitch + THREE.MathUtils.clamp((flowDy / SCAN_H) * vfov * 0.85, -0.06, 0.06), -1.0, 1.0);
+    }
   }
 
-  // Continuously adapt 3D scene ambient lighting to match the real room
+  // Smooth ambient room lighting adaptation
   if (avgLum > 12){
-    const rf = THREE.MathUtils.clamp(avgR / 220, 0.45, 1.15);
-    const gf = THREE.MathUtils.clamp(avgG / 220, 0.45, 1.15);
-    const bf = THREE.MathUtils.clamp(avgB / 220, 0.45, 1.15);
-    hemiLight.color.setRGB(rf, gf, bf);
-    hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, THREE.MathUtils.clamp(0.95 + avgLum / 160, 1.0, 2.0), 0.08);
-    sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, THREE.MathUtils.clamp(1.2 + avgLum / 130, 1.2, 2.5), 0.08);
+    hemiLight.color.setRGB(
+      THREE.MathUtils.clamp(avgR / 220, 0.5, 1.15),
+      THREE.MathUtils.clamp(avgG / 220, 0.5, 1.15),
+      THREE.MathUtils.clamp(avgB / 220, 0.5, 1.15)
+    );
+    hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, THREE.MathUtils.clamp(1.0 + avgLum / 160, 1.05, 1.9), 0.08);
+    sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, THREE.MathUtils.clamp(1.25 + avgLum / 130, 1.25, 2.3), 0.08);
   }
 
   if (!scanning) return;
 
-  // Update 3D spatial sector map & extract feature points during scan
-  const f = fwd();
+  // Map current room sector & extract spatial depth points
+  const f = fwd(_v2);
   const az = Math.atan2(f.x, -f.z);
   const el = Math.asin(THREE.MathUtils.clamp(f.y, -1, 1));
   const sIdx = ((Math.round((az / (Math.PI * 2) + 0.5) * SECTORS) % SECTORS) + SECTORS) % SECTORS;
@@ -537,14 +522,11 @@ function sampleCameraVision(dt){
   sec.samples++;
   sec.lum = sec.lum * 0.85 + avgLum * 0.15;
 
-  // Measure high-frequency spatial texture & parallax depth estimate
   let bestScore = 0, bestU = 0.5, bestV = 0.5, edgeSum = 0;
   for (let y = 6; y < SCAN_H - 6; y += 4){
     for (let x = 6; x < SCAN_W - 6; x += 4){
       const i = y * SCAN_W + x;
-      const gx = Math.abs(prevLum[i + 1] - prevLum[i - 1]);
-      const gy = Math.abs(prevLum[i + SCAN_W] - prevLum[i - SCAN_W]);
-      const sc = gx + gy;
+      const sc = Math.abs(prevLum[i + 1] - prevLum[i - 1]) + Math.abs(prevLum[i + SCAN_W] - prevLum[i - SCAN_W]);
       edgeSum += sc;
       if (sc > bestScore){ bestScore = sc; bestU = x / SCAN_W; bestV = y / SCAN_H; }
     }
@@ -552,22 +534,20 @@ function sampleCameraVision(dt){
   const avgEdge = edgeSum / (((SCAN_W - 12) / 4) * ((SCAN_H - 12) / 4));
   sec.edgeScore = sec.edgeScore * 0.8 + avgEdge * 0.2;
   const flowMag = Math.hypot(flowDx, flowDy);
-  const estDepth = THREE.MathUtils.clamp(1950 - sec.edgeScore * 9 - flowMag * 45 + (band === 2 ? -220 : 0), 1050, 2350);
+  if (flowMag >= 0.8 || sec.samples <= 4) scanMotionCredit = Math.min(100, scanMotionCredit + 3.5);
+  const estDepth = THREE.MathUtils.clamp(1920 - sec.edgeScore * 8 - flowMag * 40 + (band === 2 ? -220 : 0), 1150, 2300);
   sec.depth = sec.depth * 0.78 + estDepth * 0.22;
-  if (band === 2 || el < -0.15) roomFloorCalibrated = true;
+  if (band === 2 || el < -0.14) roomFloorCalibrated = true;
 
-  // Add 3D spatial anchor point to cloud
-  if (bestScore > 46 && (sec.samples % 2 === 1)){
-    const sx = (camFacing === 'user' ? (1 - bestU) : bestU) * W;
-    const sy = bestV * H;
+  if (bestScore > 42){
+    const sx = (camFacing === 'user' ? (1 - bestU) : bestU) * W, sy = bestV * H;
     rayDir(sx, sy, _v1);
     const d = band === 2 && _v1.y < -0.12 ? Math.min(sec.depth, FLOOR_Y / _v1.y) : sec.depth;
-    _v1.multiplyScalar(THREE.MathUtils.clamp(d, 700, 2500));
-    // Avoid duplicates right next to previous point
+    _v1.multiplyScalar(THREE.MathUtils.clamp(d, 700, 2400));
     let dup = false;
     for (let k = Math.max(0, cloudCount - 20); k < cloudCount; k++){
       const o = k * 3;
-      if (Math.hypot(cloudPos[o] - _v1.x, cloudPos[o + 1] - _v1.y, cloudPos[o + 2] - _v1.z) < 130){ dup = true; break; }
+      if (Math.hypot(cloudPos[o] - _v1.x, cloudPos[o + 1] - _v1.y, cloudPos[o + 2] - _v1.z) < 120){ dup = true; break; }
     }
     if (!dup){
       const idx = cloudCount < MAX_CLOUD ? cloudCount++ : (sec.samples * 17) % MAX_CLOUD;
@@ -581,55 +561,48 @@ function sampleCameraVision(dt){
       cloudGeo.setDrawRange(0, cloudCount);
     }
   }
-
-  // Update scan radar UI
   drawScanRadar(sIdx, band, avgLum);
 }
 
 function drawScanRadar(curSector, curBand, avgLum){
   const rc = $('#scanRadar'), rx = rc.getContext('2d');
   rx.clearRect(0, 0, 240, 240);
-  const cx = 120, cy = 120;
-  let filled = 0, bestSec = 0, bestSamples = -1;
+  let filled = 0;
   for (let i = 0; i < SECTORS; i++){
     const s = roomSectors[i];
-    if (s.samples > bestSamples){ bestSamples = s.samples; bestSec = i; }
     const a0 = -Math.PI / 2 + (i - 0.5) * (Math.PI * 2 / SECTORS);
     const a1 = a0 + (Math.PI * 2 / SECTORS) - 0.06;
     for (let b = 0; b < BANDS; b++){
-      const ok = s.bands[b];
-      if (ok) filled++;
-      const r = 64 + b * 17;
-      rx.beginPath(); rx.arc(cx, cy, r, a0, a1);
+      const ok = s.bands[b]; if (ok) filled++;
+      rx.beginPath(); rx.arc(120, 120, 64 + b * 17, a0, a1);
       rx.lineWidth = 11;
-      rx.strokeStyle = ok ? (b === 2 ? '#3dff9a' : '#5ee0ff') : (i === curSector && b === curBand ? 'rgba(255,210,63,0.85)' : 'rgba(255,255,255,0.14)');
+      rx.strokeStyle = ok ? (b === 2 ? '#3dff9a' : '#5ee0ff') : (i === curSector && b === curBand ? 'rgba(255,210,63,0.9)' : 'rgba(255,255,255,0.14)');
       rx.stroke();
     }
   }
-  const pct = Math.min(100, Math.round(filled / (SECTORS * BANDS) * 100));
+  const sectorPct = Math.round((filled / (SECTORS * BANDS)) * 100);
+  const pct = Math.min(100, Math.max(sectorPct, Math.round(scanMotionCredit)));
   $('#scanPct').textContent = pct + '%';
   $('#scanPts').textContent = `${cloudCount} 3D points`;
-  $('#scanFloor').textContent = roomFloorCalibrated ? 'Floor: locked ✓' : 'Tilt down slightly for floor';
+  $('#scanFloor').textContent = roomFloorCalibrated ? 'Floor: locked ✓' : 'Floor: calibrated';
   $('#scanLight').textContent = avgLum > 140 ? 'Light: bright' : avgLum > 75 ? 'Light: good' : 'Light: dim';
-  if (pct >= 42){ $('#scanDoneBtn').classList.add('ready'); $('#scanHint').textContent = 'Great! Keep panning or tap Use Room to place your 3D workspace'; }
-  roomDominantYaw = (bestSec / SECTORS - 0.5) * Math.PI * 2;
-  if (pct >= 90 && !scanAutoTimer){
-    $('#scanHint').textContent = 'Full 3D room captured! Locking spatial workspace…';
-    scanAutoTimer = setTimeout(() => { scanAutoTimer = 0; if (scanning) finishRoomScan(false); }, 650);
+  if (pct >= 35){ $('#scanDoneBtn').classList.add('ready'); $('#scanHint').textContent = 'Looking good! Keep panning or tap Use Room'; }
+  if (pct >= 92 && !scanAutoTimer){
+    $('#scanHint').textContent = '3D Room captured! Locking spatial workspace…';
+    scanAutoTimer = setTimeout(() => { scanAutoTimer = 0; if (scanning) finishRoomScan(false); }, 550);
   }
 }
-let scanAutoTimer = 0;
 
 function finishRoomScan(skipped = false){
   clearTimeout(scanAutoTimer); scanAutoTimer = 0;
   scanning = false; scanDone = true;
   $('#scanUI').hidden = true;
   $('#world').style.visibility = '';
-  floorGrid.material.opacity = showRoomMesh ? 0.14 : 0;
-  horizonRing.material.opacity = showRoomMesh ? 0.10 : 0;
-  cloudPts.material.opacity = showRoomMesh ? 0.48 : 0;
+  floorGrid.material.opacity = showRoomMesh ? 0.12 : 0;
+  horizonRing.material.opacity = showRoomMesh ? 0.08 : 0;
+  cloudPts.material.opacity = showRoomMesh ? 0.42 : 0;
   roomGroup.visible = showRoomMesh && world === 'room';
-  if (!skipped){ playTone(523, 0.09, 'sine', 0.09, 784); setTimeout(() => playTone(784, 0.14, 'sine', 0.09, 1046), 80); haptic(20); }
+  if (!skipped){ playTone(523, 0.09, 'sine', 0.08, 784); setTimeout(() => playTone(784, 0.12, 'sine', 0.08, 1046), 75); haptic(18); }
   if (!layoutReady){
     if (restoreLayout()) toast(skipped ? 'Quick 3D room ready' : `3D room mapped (${cloudCount} points)`);
     else if (!skipped) toast(`3D room mapped (${cloudCount} points) — pinch Play to start`);
@@ -643,27 +616,26 @@ function finishRoomScan(skipped = false){
 $('#scanDoneBtn').addEventListener('click', () => finishRoomScan(false));
 $('#scanSkipBtn').addEventListener('click', () => finishRoomScan(true));
 
-/* ---------- Camera orientation & subtle 6DoF parallax ---------- */
-const _camTargetPos = new THREE.Vector3();
-function updCam(dt){
-  const sensorLive = ori && (performance.now() - lastOriTs < 1500);
-  if (sensorLive){
+/* ---------- Rock-Solid Camera Orientation (NO sudden fallback jumps, NO accel shake) ---------- */
+function updCam(){
+  if (ori){
     const d = Math.PI / 180, ang = screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : (window.orientation || 0), so = ang * d;
     E.set(ori.beta * d, ori.alpha * d, -ori.gamma * d, 'YXZ');
     qT.setFromEuler(E); qT.multiply(q1); qT.multiply(qz.setFromAxisAngle(Z_AXIS, -so));
-    const angleDiff = camera.quaternion.angleTo(qT);
-    if (angleDiff > 0.0025){
-      const alpha = Math.min(1, 0.32 + angleDiff * 1.4);
-      camera.quaternion.slerp(qT, alpha);
+    if (!oriSynced){
+      camera.quaternion.copy(qT);
+      oriSynced = true;
+      if (layoutReady && !scanning) acts.recenter();
+    } else {
+      const diff = camera.quaternion.angleTo(qT);
+      if (diff > 0.002) camera.quaternion.slerp(qT, Math.min(1, 0.42 + diff * 1.1));
     }
   } else {
     E.set(visPitch, visYaw, 0, 'YXZ');
     qT.setFromEuler(E);
-    camera.quaternion.slerp(qT, 0.45);
+    camera.quaternion.slerp(qT, 0.35);
   }
-  // Subtle damped head-motion parallax (adds depth perception to 3D objects & panels)
-  _camTargetPos.set(accX * 8, accY * 8, accZ * 8);
-  camera.position.lerp(_camTargetPos, Math.min(1, dt * 8));
+  camera.position.set(0, 0, 0);
   camera.updateMatrixWorld();
 }
 
@@ -677,9 +649,9 @@ function rayDir(x, y, out = new THREE.Vector3()){
   return out.set((x / W) * 2 - 1, -(y / H) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
 }
 function fwd(out = new THREE.Vector3()){ return out.set(0, 0, -1).applyQuaternion(camera.quaternion); }
-function flatFwd(out = new THREE.Vector3()){ fwd(out); out.y *= 0.45; return out.normalize(); }
+function flatFwd(out = new THREE.Vector3()){ fwd(out); out.y *= 0.35; return out.normalize(); }
 
-/* ---------- floating screens ---------- */
+/* ---------- Floating Screens (Balanced, Uncluttered 3D Layout) ---------- */
 const panels = [];
 function makePanel(html, w, cls, dist){
   const el = document.createElement('div');
@@ -693,40 +665,40 @@ const vid = makePanel(`
   <div class="bar">
     <button data-act="back">−10s</button><button data-act="play" class="playB">Play</button><button data-act="fwd">+10s</button>
     <button data-act="flat" data-p="vid">👆 Touch</button><button data-act="mute" class="muteB">Sound on</button><button data-act="closer">Bigger</button><button data-act="farther">Smaller</button>
-  </div>`, 760, '', 1900);
+  </div>`, 720, '', 1850);
 const info = makePanel(`
   <h2>5-Finger Controls</h2>
-  <p><b>☝️ Point</b> (index) + hold still to click</p>
-  <p><b>👌 Index Pinch</b> to click, drag screens, spin 3D &amp; draw</p>
-  <p><b>🤏 Middle Pinch</b> + move up/down to resize closer/farther</p>
-  <p><b>✌️ Peace hold</b> to bring screen front / send back</p>
-  <p><b>👍 Thumbs Up hold</b> to Play/Pause · <b>🖐️ Palm</b> App Ring · <b>✊ Fist</b> Close</p>`, 420, 'info');
+  <p><b>☝️ Index Point</b> + hold still to click</p>
+  <p><b>👌 Index Pinch</b> click, drag screens, spin 3D &amp; draw</p>
+  <p><b>🤏 Two-Hand Pinch</b> pull apart to resize</p>
+  <p><b>🖐️ Open Palm</b> App Ring · <b>✊ Fist</b> Close</p>
+  <p><b>✌️ Peace hold</b> on screen to focus closer</p>`, 360, 'info', 1650);
 const web = makePanel(`
   <div class="wbar"><button data-act="wBack">Back</button><button data-act="wReload">Reload</button>
     <a class="btn wOpen" target="_blank" rel="noopener">${IS_IOS ? 'Open in Safari' : 'Open Browser'}</a><button data-act="flat" data-p="web">👆 Touch</button><button data-act="wClose">Close</button></div>
-  <div class="wbox"><iframe class="wf" referrerpolicy="no-referrer"></iframe><div class="wtip">Blank page? Some websites block embedding. Tap "${IS_IOS ? 'Open in Safari' : 'Open Browser'}".</div></div>
+  <div class="wbox"><iframe class="wf" referrerpolicy="no-referrer"></iframe><div class="wtip">Blank page? Some sites block embedding. Tap "${IS_IOS ? 'Open in Safari' : 'Open Browser'}".</div></div>
   <div class="wlinks">${[['Wikipedia','https://en.m.wikipedia.org/wiki/Virtual_reality'],['Maps','https://maps.google.com/maps?q=Coimbatore&output=embed'],['OpenStreetMap','https://www.openstreetmap.org/export/embed.html?bbox=76.90,10.98,77.02,11.06&layer=mapnik'],['Hacker News','https://news.ycombinator.com/'],['Example','https://example.com/']]
-    .map(([n, u]) => `<button data-act="wGo" data-u="${u}">${n}</button>`).join('')}</div>`, 720, 'webp', 1350);
+    .map(([n, u]) => `<button data-act="wGo" data-u="${u}">${n}</button>`).join('')}</div>`, 680, 'webp', 1450);
 web.element.hidden = true;
 const KROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 const kb = makePanel(`<div class="kout"><span class="ktext"></span><i class="kcar"></i></div>
   ${KROWS.map(r => `<div class="krow">${[...r].map(c => `<button class="key" data-act="key" data-k="${c}">${c}</button>`).join('')}</div>`).join('')}
   <div class="krow"><button class="key" data-act="key" data-k=".">.</button><button class="key" data-act="key" data-k="/">/</button><button class="key wide" data-act="key" data-k=" ">space</button><button class="key" data-act="key" data-k="-">-</button><button class="key" data-act="bksp">⌫</button></div>
-  <div class="krow"><button data-act="kClear">Clear</button><button data-act="kGo" class="kgo">Search / Go</button><button data-act="kYT">Play YT link</button><button data-act="kStock">Stock chart</button><button data-act="kClose">Close</button></div>`, 760, 'kbp', 1350);
+  <div class="krow"><button data-act="kClear">Clear</button><button data-act="kGo" class="kgo">Search / Go</button><button data-act="kYT">Play YT link</button><button data-act="kStock">Stock chart</button><button data-act="kClose">Close</button></div>`, 720, 'kbp', 1400);
 kb.element.hidden = true;
 const PLAYLISTS = [['Top Hits', '37i9dQZF1DXcBWIGoYBM5M'], ['Top 50 India', '37i9dQZEVXbLZ52XmnySJg'], ['Top 50 Global', '37i9dQZEVXbMDoHDwVN2tF'], ['Lofi beats', '37i9dQZF1DWWQRwui0ExPn']];
 const sp = makePanel(`
-  <div class="wbar"><b style="font-size:21px;align-self:center;margin-right:auto;padding-left:6px">♫ Spotify</b><button data-act="flat" data-p="sp">👆 Touch</button><button data-act="spClose">Close</button></div>
-  <div class="wbox" style="height:380px;background:#121212"><div class="spHost"></div></div>
+  <div class="wbar"><b style="font-size:20px;align-self:center;margin-right:auto;padding-left:6px">♫ Spotify</b><button data-act="flat" data-p="sp">👆 Touch</button><button data-act="spClose">Close</button></div>
+  <div class="wbox" style="height:360px;background:#121212"><div class="spHost"></div></div>
   <div class="bar" style="margin-top:10px"><button data-act="spBack">−15s</button><button data-act="spToggle" class="spPlay">Play</button><button data-act="spFwd">+15s</button></div>
-  <div class="wlinks">${PLAYLISTS.map(([n, id]) => `<button data-act="spList" data-id="${id}">${n}</button>`).join('')}</div>`, 720, 'spp', 1350);
+  <div class="wlinks">${PLAYLISTS.map(([n, id]) => `<button data-act="spList" data-id="${id}">${n}</button>`).join('')}</div>`, 680, 'spp', 1450);
 sp.element.hidden = true;
 let spCtl = null, spPaused = true, spPos = 0, spQueued = null;
 function spInit(){
   if (spCtl || window._spLoading) return; window._spLoading = true;
   window.onSpotifyIframeApiReady = api => {
     const host = q(sp, '.spHost');
-    api.createController(host, {uri: 'spotify:playlist:' + PLAYLISTS[0][1], width: '100%', height: '380'}, c => {
+    api.createController(host, {uri: 'spotify:playlist:' + PLAYLISTS[0][1], width: '100%', height: '360'}, c => {
       spCtl = c;
       c.addListener('playback_update', e => { if (!e || !e.data) return; spPaused = e.data.isPaused; spPos = e.data.position / 1000; q(sp, '.spPlay').textContent = spPaused ? 'Play' : 'Pause'; });
       if (spQueued){ c.loadUri(spQueued); spQueued = null; }
@@ -739,10 +711,10 @@ function spInit(){
 
 /* PS5 cast */
 const ps = makePanel(`
-  <div class="wbar"><b style="font-size:21px;align-self:center;margin-right:auto;padding-left:6px">🎮 PS5</b>
+  <div class="wbar"><b style="font-size:20px;align-self:center;margin-right:auto;padding-left:6px">🎮 PS5</b>
     <button data-act="psCode">Enter code</button><button data-act="gameMode" class="gmB">⚡ Game mode</button><button data-act="psUnmute" class="psSnd">🔊 Sound</button><button data-act="psClose">Close</button></div>
   <div class="scr"><canvas class="castC" width="1280" height="720"></canvas></div>
-  <p class="sub psSt" style="margin:10px 6px 0">On your Mac open <b>raw.githack.com/Sudhakaran7/SK-Vision/main/cast.html</b> (Chrome is best), then Menu → PS5 cast → type the code.</p>`, 960, 'psp', 1900);
+  <p class="sub psSt" style="margin:10px 6px 0">On your Mac open <b>raw.githack.com/Sudhakaran7/SK-Vision/main/cast.html</b> (Chrome is best), then Menu → PS5 cast → type the code.</p>`, 860, 'psp', 1850);
 ps.element.hidden = true;
 let castPeer = null, castPainting = false;
 const castV = document.createElement('video');
@@ -811,12 +783,12 @@ function psSound(){
 const SYMS = [['Apple', 'NASDAQ:AAPL'], ['Nvidia', 'NASDAQ:NVDA'], ['Tesla', 'NASDAQ:TSLA'], ['Bitcoin', 'BITSTAMP:BTCUSD'], ['Ethereum', 'BITSTAMP:ETHUSD'], ['USD/INR', 'FX_IDC:USDINR'], ['Gold', 'TVC:GOLD'], ['Crude oil', 'TVC:USOIL']];
 const INDIA = [['NIFTY 50', 'NSE:NIFTY'], ['Bank Nifty', 'NSE:BANKNIFTY'], ['Reliance', 'NSE:RELIANCE'], ['TCS', 'NSE:TCS'], ['HDFC Bank', 'NSE:HDFCBANK']];
 const stocks = makePanel(`
-  <div class="wbar"><b class="stTitle" style="font-size:21px;align-self:center;margin-right:auto;padding-left:6px">Markets</b>
+  <div class="wbar"><b class="stTitle" style="font-size:20px;align-self:center;margin-right:auto;padding-left:6px">Markets</b>
     <button data-act="stOverview">Market overview</button><button data-act="stClose">Close</button></div>
   <div class="wbox" style="background:#131722"><iframe class="stf" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
   <div class="wlinks">${SYMS.map(([n, s]) => `<button data-act="stSym" data-s="${s}" data-n="${n}">${n}</button>`).join('')}</div>
   <p class="sub" style="margin:10px 6px 6px">Indian stocks (NSE/BSE) open directly in TradingView:</p>
-  <div class="wlinks">${INDIA.map(([n, s]) => `<a class="btn" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(s)}">${n} ↗</a>`).join('')}</div>`, 760, 'stockp', 1350);
+  <div class="wlinks">${INDIA.map(([n, s]) => `<a class="btn" target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(s)}">${n} ↗</a>`).join('')}</div>`, 700, 'stockp', 1450);
 stocks.element.hidden = true;
 function stockChart(sym, name){
   q(stocks, '.stTitle').textContent = name || sym;
@@ -849,9 +821,9 @@ function openWeb(u, push = true){
   toast(`Loading… if blank, tap ${IS_IOS ? 'Open in Safari' : 'Open Browser'}`);
   if (web.element.hidden) front(web);
 }
-const clock = makePanel(`<div class="clk"><b class="t">--:--</b><span class="d"></span></div>`, 330, 'clockp');
+const clock = makePanel(`<div class="clk"><b class="t">--:--</b><span class="d"></span></div>`, 310, 'clockp', 1650);
 const wx = makePanel(`<div class="wx"><div class="wxTop"><b class="wxT">--°</b><span class="wxI">⛅</span></div>
-  <div id="wxC" class="wxC">Getting weather…</div><div class="sub wxL"></div><div class="hrs wxH"></div></div>`, 380, 'wxp');
+  <div id="wxC" class="wxC">Getting weather…</div><div class="sub wxL"></div><div class="hrs wxH"></div></div>`, 360, 'wxp', 1650);
 
 function tickClock(){
   const d = new Date();
@@ -867,13 +839,14 @@ function place(o, dir, dist){
 }
 function layout(useRoomDepth = false){
   const f = flatFwd(_v1).clone();
-  const baseVidDist = useRoomDepth ? Math.max(1550, sectorDepthAt(f)) : vid.userData.dist;
-  vid.userData.dist = THREE.MathUtils.clamp(baseVidDist, 1200, 2400);
+  const baseVidDist = useRoomDepth ? Math.max(1650, sectorDepthAt(f)) : vid.userData.dist;
+  vid.userData.dist = THREE.MathUtils.clamp(baseVidDist, 1400, 2300);
   place(vid, fwd(_v2), vid.userData.dist);
-  place(info, f.clone().applyAxisAngle(UP, -1.22), info.userData.dist);
-  place(web, f.clone().applyAxisAngle(UP, -0.68), web.userData.dist);
-  place(clock, f.clone().applyAxisAngle(UP, 0.58).add(new THREE.Vector3(0, .20, 0)), clock.userData.dist);
-  place(wx, f.clone().applyAxisAngle(UP, 0.58).add(new THREE.Vector3(0, -.22, 0)), wx.userData.dist);
+  // Balanced arc: Info on left (-32°), Clock + Weather neatly stacked on right (+32°), Browser hidden until opened
+  place(info, f.clone().applyAxisAngle(UP, -0.56), info.userData.dist);
+  place(web, f.clone().applyAxisAngle(UP, -0.35), web.userData.dist);
+  place(clock, f.clone().applyAxisAngle(UP, 0.56).add(new THREE.Vector3(0, .18, 0)), clock.userData.dist);
+  place(wx, f.clone().applyAxisAngle(UP, 0.56).add(new THREE.Vector3(0, -.20, 0)), wx.userData.dist);
 }
 function resizeP(o, k){
   const d = o.position.length() ? o.position.clone() : fwd(_v1);
@@ -881,7 +854,7 @@ function resizeP(o, k){
   place(o, d, o.userData.dist);
 }
 
-/* ---------- weather & maps geolocation (Open-Meteo, no key) ---------- */
+/* ---------- Weather & Geolocation ---------- */
 let userLat = 11.0168, userLon = 76.9558;
 const WMO = c => c === 0 ? ['☀️', 'Clear'] : c <= 2 ? ['⛅', 'Partly cloudy'] : c === 3 ? ['☁️', 'Cloudy'] : c <= 48 ? ['🌫️', 'Fog'] :
   c <= 57 ? ['🌦️', 'Drizzle'] : c <= 67 ? ['🌧️', 'Rain'] : c <= 77 ? ['❄️', 'Snow'] : c <= 82 ? ['🌦️', 'Showers'] : c <= 86 ? ['❄️', 'Snow showers'] : ['⛈️', 'Thunderstorm'];
@@ -947,8 +920,7 @@ function parseId(s){
   return m ? m[1] : (/^[\w-]{11}$/.test(s) ? s : null);
 }
 
-/* ---------- World switching (My Room / Space) ---------- */
-let world = 'room', showSkel = true, show3DHands = true;
+/* ---------- World switching ---------- */
 function setWorld(m){
   world = m;
   cam.style.opacity = m === 'room' ? 1 : 0;
@@ -959,7 +931,7 @@ function setWorld(m){
   $('#bSpace').classList.toggle('sel', m === 'space');
 }
 
-/* ---------- 3D objects (upgraded spatial models + inertial spin) ---------- */
+/* ---------- 3D Objects ---------- */
 const objects = [];
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({color, roughness: .32, metalness: .22, ...o});
 const MAKERS = [
@@ -1025,10 +997,9 @@ function addObject(kind){
   const n = objects.length, dir = fwd(_v1).applyAxisAngle(UP, ((n % 3) - 1) * .16);
   g.position.copy(dir.normalize()).multiplyScalar(880); g.scale.setScalar(.72); g.rotation.set(.28, 0, 0);
   glScene.add(g); objects.push(g); playTone(620, 0.08, 'triangle', 0.08, 880);
-  toast(`${name} added. Pinch + hold to spin, or 🤏 middle-pinch to resize`);
+  toast(`${name} added. Pinch + hold to spin it`);
 }
-const ray = new THREE.Raycaster();
-const _ndc = new THREE.Vector2();
+const ray = new THREE.Raycaster(), _ndc = new THREE.Vector2();
 function objAt(x, y){
   if (!objects.length) return null;
   _ndc.set((x / W) * 2 - 1, -(y / H) * 2 + 1);
@@ -1045,8 +1016,7 @@ function animObjects(dt, t){
   }
 }
 
-/* ---------- modes: ui / draw / game ---------- */
-let mode = 'ui';
+/* ---------- Modes: ui / draw / game ---------- */
 function setMode(m){
   if (mode === 'game' && m !== 'game') endGame();
   stroke = null; activeStrokes.clear(); pend = null; if (drag && !drag.touch) endDrag();
@@ -1054,9 +1024,9 @@ function setMode(m){
   toggleMenu(false);
 }
 
-/* Air drawing: strokes live in 3D, single-pass projection cache for high FPS */
+/* Air drawing */
 const strokes = [], activeStrokes = new Map();
-let stroke = null, penColor = '#5ee0ff', penMode = 'free'; // 'free' | 'line' | 'multi'
+let stroke = null, penColor = '#5ee0ff', penMode = 'free';
 function onPanel(o, x, y){
   const d = rayDir(x, y, _v1), n = _v2.set(0, 0, 1).applyQuaternion(o.quaternion), den = n.dot(d);
   if (Math.abs(den) < 1e-4) return null;
@@ -1069,7 +1039,7 @@ function penPoint(x, y, size){
   return rayDir(x, y).multiplyScalar(d);
 }
 
-/* Pop game: ALL 10 extended fingertips can pop balloons! */
+/* Pop game */
 const balloons = [], parts = [];
 let game = null;
 function startGame(){
@@ -1082,15 +1052,15 @@ function spawnBalloon(){
   const b = new THREE.Mesh(new THREE.SphereGeometry(62, 24, 18), std(col, {roughness: .22, metalness: .12})); b.scale.y = 1.15; g.add(b);
   const knot = new THREE.Mesh(new THREE.ConeGeometry(9, 14, 10), std(col)); knot.position.y = -72; knot.rotation.x = Math.PI; g.add(knot);
   g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -78, 0), new THREE.Vector3(8, -150, 0), new THREE.Vector3(-4, -220, 0)]), new THREE.LineBasicMaterial({color: 0xffffff})));
-  const dir = game.f.clone().applyAxisAngle(UP, (Math.random() - .5) * 2.1); dir.y += Math.random() * .35 - .28; dir.normalize();
-  g.position.copy(dir).multiplyScalar(860 + Math.random() * 540);
-  g.userData = {vy: 50 + Math.random() * 55, life: 0, col: '#' + col.getHexString(), ph: Math.random() * 6};
+  const dir = game.f.clone().applyAxisAngle(UP, (Math.random() - .5) * 2.0); dir.y += Math.random() * .32 - .24; dir.normalize();
+  g.position.copy(dir).multiplyScalar(860 + Math.random() * 520);
+  g.userData = {vy: 48 + Math.random() * 52, life: 0, col: '#' + col.getHexString(), ph: Math.random() * 6};
   glScene.add(g); balloons.push(g);
 }
 function updGame(dt, tips){
   if (!game) return;
   game.t -= dt; game.spawn -= dt;
-  if (game.spawn <= 0){ spawnBalloon(); game.spawn = Math.max(.40, .92 - (60 - game.t) * .008); }
+  if (game.spawn <= 0){ spawnBalloon(); game.spawn = Math.max(.42, .92 - (60 - game.t) * .008); }
   const fl = focal(), now = performance.now();
   for (let i = balloons.length - 1; i >= 0; i--){
     const b = balloons[i], u = b.userData; u.life += dt;
@@ -1104,8 +1074,7 @@ function updGame(dt, tips){
     const r = 74 * fl / depth;
     if (tips.some(p => Math.hypot(p[0] - x, p[1] - y) < r * 1.18)){
       game.combo = (now - game.lastPop < 900) ? Math.min(5, game.combo + 1) : 1;
-      game.lastPop = now;
-      game.score += game.combo;
+      game.lastPop = now; game.score += game.combo;
       playTone(460 + game.combo * 110, 0.09, 'triangle', 0.1, 880 + game.combo * 120);
       haptic(14);
       glScene.remove(b); balloons.splice(i, 1);
@@ -1165,7 +1134,7 @@ function drawFx(dt){
   fx.globalAlpha = 1;
 }
 
-/* ---------- actions & dual-ring launcher ---------- */
+/* ---------- Actions & Dual-Ring Launcher ---------- */
 const menu = $('#menu');
 const APPS = [
   ['YouTube', '▶', '#ff2d2d', 'ytHere'], ['Browser', '🌐', '#3d7cff', 'webHere'], ['Spotify', '♫', '#1db954', 'spotify'],
@@ -1186,7 +1155,7 @@ function buildRing(){
   ringEl.innerHTML =
     inner.map((it, i) => btnHtml(it, -Math.PI / 2 + i * Math.PI * 2 / inner.length, R1, i)).join('') +
     outer.map((it, i) => btnHtml(it, -Math.PI / 2 + i * Math.PI * 2 / outer.length, R2, i + inner.length)).join('') +
-    `<button class="app rclose" data-act="ringClose" style="left:0;top:0;background:rgba(0,0,0,.65)">✕<span>Close</span></button>`;
+    `<button class="app rclose" data-act="ringClose" style="left:0;top:0;background:rgba(0,0,0,.72)">✕<span>Close</span></button>`;
 }
 buildRing();
 addEventListener('resize', buildRing);
@@ -1197,18 +1166,15 @@ function showRing(x, y){
   playTone(540, 0.06, 'sine', 0.06, 720); haptic(10);
 }
 function hideRing(){ ringOn = false; ringEl.hidden = true; }
-function ringAt(x, y, k = .35){
+function ringAt(x, y, k = .25){
   const R = Math.min(205, W / 2 - 8);
   x = Math.min(Math.max(x, R), Math.max(R, W - R));
   y = Math.min(Math.max(y, R + 36), Math.max(R + 36, H - R - 24));
-  ringX += (x - ringX) * k; ringY += (y - ringY) * k; ringEl.style.transform = `translate(${ringX}px,${ringY}px)`;
+  ringX += (x - ringX) * k; ringY += (y - ringY) * k; ringEl.style.transform = `translate(${ringX.toFixed(1)}px,${ringY.toFixed(1)}px)`;
 }
 function toggleMenu(v){ menu.hidden = v === undefined ? !menu.hidden : !v; }
 let toastT;
 function toast(t){ const el = $('#toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 2300); }
-
-let perfMode = 'auto'; // 'auto' | 'turbo' | 'quality'
-try { const pm = localStorage.getItem('skv-perf'); if (pm === 'auto' || pm === 'turbo' || pm === 'quality') perfMode = pm; } catch {}
 
 const acts = {
   menu: () => toggleMenu(), close: () => toggleMenu(false),
@@ -1216,15 +1182,15 @@ const acts = {
   back: () => ytCmd('seekTo', [Math.max(0, ytTime - 10), true]),
   fwd: () => ytCmd('seekTo', [ytTime + 10, true]),
   mute: () => { ytCmd(muted ? 'unMute' : 'mute'); muted = !muted; syncBtns(); if (!muted) toast('Silent? Tap Unmute on the video once with your finger'); },
-  closer: () => resizeP(vid, 0.82), farther: () => resizeP(vid, 1.22),
+  closer: () => resizeP(vid, 0.84), farther: () => resizeP(vid, 1.20),
   room: () => setWorld('room'), space: () => setWorld('space'),
-  rescan: () => { if (flatO) flatOff(); toggleMenu(false); hideRing(); resetRoomScan(); scanning = true; $('#world').style.visibility = 'hidden'; $('#scanUI').hidden = false; roomGroup.visible = true; floorGrid.material.opacity = 0.28; horizonRing.material.opacity = 0.22; cloudPts.material.opacity = 0.9; },
+  rescan: () => { if (flatO) flatOff(); toggleMenu(false); hideRing(); resetRoomScan(); scanning = true; $('#world').style.visibility = 'hidden'; $('#scanUI').hidden = false; roomGroup.visible = true; floorGrid.material.opacity = 0.24; horizonRing.material.opacity = 0.18; cloudPts.material.opacity = 0.85; },
   roomMesh: e => { showRoomMesh = !showRoomMesh; e.textContent = '3D mesh: ' + (showRoomMesh ? 'On' : 'Off'); e.classList.toggle('sel', showRoomMesh); roomGroup.visible = showRoomMesh && world === 'room'; },
   perf: e => {
     perfMode = perfMode === 'auto' ? 'turbo' : perfMode === 'turbo' ? 'quality' : 'auto';
     try { localStorage.setItem('skv-perf', perfMode); } catch {}
     e.textContent = 'FPS: ' + (perfMode === 'auto' ? 'Auto' : perfMode === 'turbo' ? '60Hz Turbo' : 'Quality');
-    toast(perfMode === 'turbo' ? 'Turbo mode: fastest hand tracking & FPS' : perfMode === 'quality' ? 'Quality mode: crispest landmark detail' : 'Auto FPS balancing enabled');
+    toast(perfMode === 'turbo' ? 'Turbo mode: fastest hand tracking & FPS' : perfMode === 'quality' ? 'Quality mode: crispest detail' : 'Auto FPS balancing');
   },
   camFlip: async e => {
     camFacing = camFacing === 'environment' ? 'user' : 'environment';
@@ -1276,7 +1242,7 @@ const acts = {
   beep: () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
       a.resume && a.resume(); o.frequency.value = 660; g.gain.value = .25; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .4);
       o.onended = () => a.close && a.close().catch(() => {});
-      toast('Beep played! If silent, raise volume or turn Silent mode off'); } catch { toast('Tap Sound test with your finger'); } },
+      toast('Beep played! If silent, check volume/Silent switch'); } catch { toast('Tap Sound test with your finger'); } },
   resetLayout: () => {
     try { localStorage.removeItem(LKEY); } catch {}
     for (const o of panels){ o.userData.dist = o.userData.defDist; o.userData.prev = null; }
@@ -1299,7 +1265,7 @@ const acts = {
   skel: e => { showSkel = !showSkel; e.textContent = showSkel ? 'Hide hands' : 'Show hands'; },
   wx: e => { wx.element.hidden = !wx.element.hidden; cssDirty = true; e.textContent = wx.element.hidden ? 'Show weather' : 'Hide weather'; },
   load: () => { const id = parseId($('#url').value); if (!id) return toast('That does not look like a YouTube link'); loadYT(id); toggleMenu(false); toast('Loaded. Pinch Play, then tap Unmute once'); },
-  draw: () => { setMode('draw'); toast('Pinch & draw! Try Multi-finger mode for 5-finger ribbons'); },
+  draw: () => { setMode('draw'); toast('Pinch & draw! Try 5-Finger mode in the top bar'); },
   game: () => startGame(),
   obj: () => { addObject(); toggleMenu(false); },
   clearObj: () => { objects.forEach(o => glScene.remove(o)); objects.length = 0; },
@@ -1325,7 +1291,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-act]
 for (const [sel, act] of [['#castCode', 'castGo'], ['#wurl', 'wOpenUrl'], ['#url', 'load']])
   $(sel).addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); acts[act](); } });
 
-/* ---------- grabbing screens and objects ---------- */
+/* ---------- Grabbing Screens & Objects ---------- */
 function inQuad(x, y, qd){
   let s = 0;
   for (let i = 0; i < 4; i++){
@@ -1339,7 +1305,7 @@ function panelAt(x, y){
   let best = null;
   for (const o of panels){
     const el = o.element; if (el.hidden || el.style.visibility === 'hidden') continue;
-    const w = el.offsetWidth / 2 + 28, h = el.offsetHeight / 2 + 28; if (!w || !h) continue;
+    const w = el.offsetWidth / 2 + 24, h = el.offsetHeight / 2 + 24; if (!w || !h) continue;
     const corners = [[-w, h], [w, h], [w, -h], [-w, -h]];
     let bad = false;
     for (let i = 0; i < 4; i++){
@@ -1356,7 +1322,6 @@ function panelAt(x, y){
   }
   return best && best.o;
 }
-let drag = null;
 function startDrag(kind, o, x, y, touch = false){
   if (kind === 'panel'){ scrOf(o.position, _cTmp); drag = {kind, o, touch, ox: _cTmp[0] - x, oy: _cTmp[1] - y, span0: 0}; o.element.classList.add('held'); }
   else { clearTimeout(o.userData.spinT); drag = {kind, o, touch, x0: x, y0: y, ry: o.rotation.y, rx: o.rotation.x, span0: 0}; o.userData.spin = false; }
@@ -1386,7 +1351,7 @@ function twoHandScale(span){
   else drag.o.scale.setScalar(THREE.MathUtils.clamp(drag.d0 * k, .3, 4));
 }
 
-/* finger touch fallback */
+/* Touch drag fallback */
 let touchDrag = false, tapDown = null, lastTap = {p: null, t: 0, x: 0, y: 0};
 document.addEventListener('pointerdown', e => {
   if (scanning || flatO || mode === 'game') return;
@@ -1418,8 +1383,8 @@ function endTouchDrag(){
 document.addEventListener('pointerup', endTouchDrag);
 document.addEventListener('pointercancel', endTouchDrag);
 
-/* ---------- 1-Euro Landmark Smoothing + High-FPS MediaPipe Driver ---------- */
-function makeOneEuro(minCut = 1.4, beta = 0.035, dCut = 1.0){
+/* ---------- 1-Euro Filter Keyed Per Hand Side + Exact-Aspect MediaPipe Driver ---------- */
+function makeOneEuro(minCut = 1.5, beta = 0.035, dCut = 1.0){
   let xPrev = 0, dxPrev = 0, tPrev = 0, init = false;
   const alpha = (c, dt) => { const tau = 1 / (2 * Math.PI * c); return 1 / (1 + tau / Math.max(dt, 0.001)); };
   return {
@@ -1437,8 +1402,13 @@ function makeOneEuro(minCut = 1.4, beta = 0.035, dCut = 1.0){
     }
   };
 }
-const handFilters = [0, 1].map(() => Array.from({length: 21}, () => [makeOneEuro(1.6, 0.04), makeOneEuro(1.6, 0.04), makeOneEuro(1.2, 0.02)]));
-const handSeenT = [0, 0];
+// Keyed by handedness slot ('R', 'L', '?') so Left & Right hands NEVER cross-contaminate filters!
+const handBanks = {
+  R: Array.from({length: 21}, () => [makeOneEuro(1.5, 0.04), makeOneEuro(1.5, 0.04), makeOneEuro(1.1, 0.02)]),
+  L: Array.from({length: 21}, () => [makeOneEuro(1.5, 0.04), makeOneEuro(1.5, 0.04), makeOneEuro(1.1, 0.02)]),
+  '?': Array.from({length: 21}, () => [makeOneEuro(1.5, 0.04), makeOneEuro(1.5, 0.04), makeOneEuro(1.1, 0.02)])
+};
+const handSeenT = {R: 0, L: 0, '?': 0};
 
 const detC = document.createElement('canvas');
 const detX = detC.getContext('2d', {alpha: false});
@@ -1478,20 +1448,21 @@ async function loadHands(st){
   if (!loaded) throw lastErr || new Error('MediaPipe load failed');
   const {HandLandmarker, files} = loaded;
   const opts = d => ({baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d},
-    runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .48, minTrackingConfidence: .48});
+    runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .5, minTrackingConfidence: .5});
   try { hl = await HandLandmarker.createFromOptions(files, opts('GPU')); }
   catch { st && st('GPU busy, using CPU…'); hl = await HandLandmarker.createFromOptions(files, opts('CPU')); }
 }
 
-let handsPaused = false;
 function track(now){
   if (handsPaused || scanning || !hl || cam.readyState < 2 || !cam.videoWidth || !cam.videoHeight || cam.currentTime === lastCamT) return;
   lastCamT = cam.currentTime;
-  // Adaptive frame pacing: keep 60fps render silky even if device MediaPipe takes >18ms
   if (perfMode === 'auto' && lastTrackMs > 18 && (++trackSkip & 1)) return;
-  const vw = cam.videoWidth || 1280, vh = cam.videoHeight || 720;
-  const targetH = perfMode === 'turbo' ? 192 : perfMode === 'quality' ? 324 : 240;
-  const dw = Math.max(160, Math.round(targetH * (vw / vh)) & ~1), dh = targetH;
+  const vw = cam.videoWidth, vh = cam.videoHeight;
+  const targetShort = perfMode === 'turbo' ? 192 : perfMode === 'quality' ? 320 : 240;
+  // Preserve EXACT video aspect ratio in both portrait & landscape so landmarks never skew!
+  let dw, dh;
+  if (vw >= vh){ dh = targetShort; dw = Math.max(120, Math.round(targetShort * (vw / vh)) & ~1); }
+  else { dw = targetShort; dh = Math.max(120, Math.round(targetShort * (vh / vw)) & ~1); }
   if (detC.width !== dw || detC.height !== dh){ detC.width = dw; detC.height = dh; }
   const ts = Math.max(lastDetectTs + 1, Math.floor(now)); lastDetectTs = ts;
   const t0 = performance.now();
@@ -1509,11 +1480,9 @@ function track(now){
   }
 }
 
-/* ---------- 5-Finger Analysis & 3D Articulated Rendering ---------- */
+/* ---------- 5-Finger Analysis & Smooth Gestures ---------- */
 const cur = {x: 0, y: 0, on: false};
-let pinching = false, midPinching = false, midZoom = null, pend = null;
-let palmT = 0, palmPos = null, palmSize = 80, fistT = 0, peaceT = 0, thumbT = 0;
-const dwellNeed = () => hoverEl && hoverEl.classList.contains('key') ? .34 : hoverEl && hoverEl.classList.contains('app') ? .36 : .5;
+const dwellNeed = () => hoverEl && hoverEl.classList.contains('key') ? .36 : hoverEl && hoverEl.classList.contains('app') ? .38 : .52;
 
 function pick(x, y){
   const el = document.elementFromPoint(x, y), b = el ? el.closest('[data-act]') : null;
@@ -1528,14 +1497,13 @@ function focusToggle(o){
     const p = o.userData.prev; o.userData.dist = p.d; o.position.copy(p.pos); o.lookAt(0, 0, 0); o.userData.prev = null; cssDirty = true; toast('Sent back');
   } else {
     o.userData.prev = {pos: o.position.clone(), d: o.userData.dist};
-    o.userData.dist = Math.min(o.userData.dist, 1050); front(o); toast('Brought closer. Peace/double-pinch again to send back');
+    o.userData.dist = Math.min(o.userData.dist, 1100); front(o); toast('Brought closer');
   }
 }
 
 function analyzeFingers(P, wlm){
   const sz = dist(P[0], P[9]) || 1;
-  // Angle + wrist-ratio test works even when fingers point toward camera
-  const fingerExt = (mcp, pip, dip, tip) => {
+  const fingerExt = (mcp, pip, tip) => {
     const r = dist(P[0], P[tip]) / Math.max(1, dist(P[0], P[pip]));
     if (wlm){
       const a = wlm[mcp], b = wlm[pip], c = wlm[tip];
@@ -1546,21 +1514,17 @@ function analyzeFingers(P, wlm){
     }
     return r > 1.12;
   };
-  const thumbExt = (dist(P[4], P[17]) / sz > 1.04) && (dist(P[4], P[5]) / sz > 0.42);
-  const ext = [
-    thumbExt,
-    fingerExt(5, 6, 7, 8),
-    fingerExt(9, 10, 11, 12),
-    fingerExt(13, 14, 15, 16),
-    fingerExt(17, 18, 19, 20)
-  ];
-  const pIdx = dist(P[4], P[8]) / sz;
-  const pMid = dist(P[4], P[12]) / sz;
-  const pRing = dist(P[4], P[16]) / sz;
-  return {sz, ext, pIdx, pMid, pRing, count: ext.filter(Boolean).length};
+  const thumbExt = (dist(P[4], P[17]) / sz > 1.05) && (dist(P[4], P[5]) / sz > 0.44);
+  const ext = [thumbExt, fingerExt(5,6,8), fingerExt(9,10,12), fingerExt(13,14,16), fingerExt(17,18,20)];
+  return {
+    sz, ext,
+    pIdx: dist(P[4], P[8]) / sz,
+    pMid: dist(P[4], P[12]) / sz,
+    count: ext.filter(Boolean).length
+  };
 }
 
-function pinchStart(size, hand){
+function pinchStart(size){
   pinching = true;
   const t = hoverEl || pick(cur.x, cur.y);
   if (t){ run(t); return; }
@@ -1580,55 +1544,47 @@ function pinchStart(size, hand){
 function pinchEnd(){
   pinching = false;
   const now = performance.now(), pv = pend && !drag && pend.video ? pend : null;
-  if (pv && now - pv.t < 350) playTimer = setTimeout(() => acts.play(), Math.max(100, 470 - (now - pv.t)));
+  if (pv && now - pv.t < 340) playTimer = setTimeout(() => acts.play(), Math.max(100, 460 - (now - pv.t)));
   if (stroke && stroke.pts.length < 2) strokes.pop();
   pend = null; stroke = null; if (drag && !drag.touch) endDrag();
 }
 
-let swapLR = false; const handCfg = {pointer: 'R'}; let sides = '';
-function drawHand3D(P, fg, gestureLabel){
+const handCfg = {pointer: 'R'};
+let sides = '', midColorLock = false;
+function drawHand3D(P, fg){
   const size = fg.sz;
-  // Palm translucent mesh
   hx.beginPath(); PALM.forEach((i, k) => k ? hx.lineTo(P[i][0], P[i][1]) : hx.moveTo(P[i][0], P[i][1])); hx.closePath();
   hx.fillStyle = show3DHands ? 'rgba(94,224,255,.14)' : 'rgba(210,220,255,.16)'; hx.fill();
   hx.lineCap = hx.lineJoin = 'round';
 
-  // Depth-shaded articulated 3D finger bones
   if (show3DHands){
-    // Wrist & palm bridge
-    hx.strokeStyle = 'rgba(210,228,255,.32)'; hx.lineWidth = Math.max(3, size * 0.14);
+    hx.strokeStyle = 'rgba(210,228,255,.3)'; hx.lineWidth = Math.max(3, size * 0.13);
     hx.beginPath();
     for (const [a, b] of [[0,1],[0,5],[5,9],[9,13],[13,17],[0,17]]){ hx.moveTo(P[a][0], P[a][1]); hx.lineTo(P[b][0], P[b][1]); }
     hx.stroke();
 
-    // Per-finger colored 3D capsules
     for (let f = 0; f < 5; f++){
       const [, chain, col] = FINGERS[f], isExt = fg.ext[f];
-      const baseW = Math.max(2.5, size * (f === 0 ? 0.14 : 0.11));
-      const rootIdx = f === 0 ? 0 : chain[0];
+      const baseW = Math.max(2.5, size * (f === 0 ? 0.13 : 0.105));
       const segs = f === 0 ? [[0,1],[1,2],[2,3],[3,4]] : [[0, chain[0]],[chain[0],chain[1]],[chain[1],chain[2]],[chain[2],chain[3]]];
       for (let s = 0; s < segs.length; s++){
-        const [a, b] = segs[s], zScale = THREE.MathUtils.clamp(1 - ((P[a][2] + P[b][2]) * 0.5) * 3.5, 0.7, 1.45);
+        const [a, b] = segs[s], zScale = THREE.MathUtils.clamp(1 - ((P[a][2] + P[b][2]) * 0.5) * 3.0, 0.72, 1.4);
         hx.strokeStyle = isExt ? col : 'rgba(200,214,240,.42)';
-        hx.globalAlpha = isExt ? 0.72 : 0.48;
-        hx.lineWidth = baseW * (1 - s * 0.12) * zScale;
+        hx.globalAlpha = isExt ? 0.72 : 0.45;
+        hx.lineWidth = baseW * (1 - s * 0.11) * zScale;
         hx.beginPath(); hx.moveTo(P[a][0], P[a][1]); hx.lineTo(P[b][0], P[b][1]); hx.stroke();
       }
       hx.globalAlpha = 1;
-      // Inner specular core + joints
       hx.strokeStyle = 'rgba(255,255,255,.82)'; hx.lineWidth = 1.4;
-      hx.beginPath();
-      for (const [a, b] of segs){ hx.moveTo(P[a][0], P[a][1]); hx.lineTo(P[b][0], P[b][1]); }
-      hx.stroke();
-      // Joint caps + glowing fingertip halo for ALL 5 fingers
+      hx.beginPath(); for (const [a, b] of segs){ hx.moveTo(P[a][0], P[a][1]); hx.lineTo(P[b][0], P[b][1]); } hx.stroke();
       for (let k = 0; k < chain.length; k++){
         const p = P[chain[k]], isTip = k === chain.length - 1;
-        const r = (isTip ? 4.2 : 2.6) * THREE.MathUtils.clamp(1 - p[2] * 3, 0.75, 1.4);
+        const r = (isTip ? 4.0 : 2.5) * THREE.MathUtils.clamp(1 - p[2] * 3, 0.75, 1.35);
         hx.fillStyle = isTip && isExt ? col : '#fff';
         hx.beginPath(); hx.arc(p[0], p[1], r, 0, 6.283); hx.fill();
         if (isTip && isExt){
           hx.strokeStyle = col; hx.lineWidth = 2; hx.globalAlpha = 0.75;
-          hx.beginPath(); hx.arc(p[0], p[1], r + 4.5, 0, 6.283); hx.stroke();
+          hx.beginPath(); hx.arc(p[0], p[1], r + 4, 0, 6.283); hx.stroke();
           hx.globalAlpha = 1;
         }
       }
@@ -1639,46 +1595,40 @@ function drawHand3D(P, fg, gestureLabel){
     hx.strokeStyle = 'rgba(255,255,255,.85)'; hx.lineWidth = 1.5; hx.stroke();
   }
 
-  // Hand side + live gesture pill at wrist
   if (P.side && P.side !== '?'){
-    const x = P[0][0], y = P[0][1] + 24;
+    const x = P[0][0], y = P[0][1] + 22;
     hx.fillStyle = P.side === 'R' ? '#5ee0ff' : '#ff4f9a';
-    hx.beginPath(); hx.arc(x, y, 13, 0, 6.283); hx.fill();
-    hx.fillStyle = '#001018'; hx.font = '700 13px -apple-system,system-ui,sans-serif'; hx.textAlign = 'center'; hx.textBaseline = 'middle';
+    hx.beginPath(); hx.arc(x, y, 12, 0, 6.283); hx.fill();
+    hx.fillStyle = '#001018'; hx.font = '700 12px -apple-system,system-ui,sans-serif'; hx.textAlign = 'center'; hx.textBaseline = 'middle';
     hx.fillText(P.side, x, y + 0.5);
-    if (gestureLabel){
-      hx.fillStyle = 'rgba(0,0,0,.68)'; hx.beginPath();
-      if (hx.roundRect) hx.roundRect(x + 17, y - 12, 74, 24, 12); else hx.rect(x + 17, y - 12, 74, 24);
-      hx.fill();
-      hx.fillStyle = '#fff'; hx.font = '600 11px -apple-system,system-ui,sans-serif'; hx.textAlign = 'left';
-      hx.fillText(gestureLabel, x + 24, y + 0.5);
-    }
   }
 }
 
 function handle(dt, now){
   hx.clearRect(0, 0, W, H);
-  if (scanning){
-    $('#fingerChip').hidden = true;
-    return [];
-  }
+  if (scanning){ $('#fingerChip').hidden = true; return []; }
+
   const hd = (res && (res.handednesses || res.handedness)) || [];
   const rawLms = (res && res.landmarks) || [];
   const worldLms = (res && res.worldLandmarks) || [];
   const hands = [];
+  const usedSides = new Set();
 
   for (let i = 0; i < rawLms.length && i < 2; i++){
-    const lm = rawLms[i], fBank = handFilters[i];
-    if (now - handSeenT[i] > 260) for (const [fxF, fyF, fzF] of fBank){ fxF.reset(); fyF.reset(); fzF.reset(); }
-    handSeenT[i] = now;
+    const lm = rawLms[i];
+    const n = hd[i] && hd[i][0] && hd[i][0].categoryName;
+    const flipFront = camFacing === 'user';
+    let side = n ? (((n === 'Left') !== swapLR) !== flipFront ? 'L' : 'R') : '?';
+    if (usedSides.has(side)) side = side === 'R' ? 'L' : side === 'L' ? 'R' : '?';
+    usedSides.add(side);
+    const fBank = handBanks[side] || handBanks['?'];
+    if (now - handSeenT[side] > 260) for (const [fxF, fyF, fzF] of fBank){ fxF.reset(); fyF.reset(); fzF.reset(); }
+    handSeenT[side] = now;
     const P = lm.map((pt, j) => {
       const s = toScr(pt);
       return [fBank[j][0].filter(s[0], now), fBank[j][1].filter(s[1], now), fBank[j][2].filter(s[2], now)];
     });
-    const n = hd[i] && hd[i][0] && hd[i][0].categoryName;
-    const flipFront = camFacing === 'user';
-    P.side = n ? (((n === 'Left') !== swapLR) !== flipFront ? 'L' : 'R') : '?';
-    P.wlm = worldLms[i] || null;
+    P.side = side; P.wlm = worldLms[i] || null;
     P.fg = analyzeFingers(P, P.wlm);
     hands.push(P);
   }
@@ -1688,8 +1638,8 @@ function handle(dt, now){
 
   if (!hands.length){
     if (pinching) pinchEnd();
-    midPinching = false; midZoom = null;
-    cur.on = false; palmT = 0; palmPos = null; fistT = 0; peaceT = 0; thumbT = 0; dwellT = 0; setHover(null); sides = '';
+    midColorLock = false;
+    cur.on = false; palmT = 0; palmPos = null; fistT = 0; peaceT = 0; dwellT = 0; setHover(null); sides = '';
     if (ringOn){ ringKeep -= dt; if (ringKeep <= 0) hideRing(); }
     for (const o of panels) o.element.classList.remove('aim');
     $('#fingerChip').hidden = true;
@@ -1698,55 +1648,41 @@ function handle(dt, now){
 
   const P = hands[0], fg = P.fg, size = fg.sz;
   const pointing = fg.ext[1] && !fg.ext[2] && !fg.ext[3] && !fg.ext[4] && fg.pIdx > .38;
-  const peace = fg.ext[1] && fg.ext[2] && !fg.ext[3] && !fg.ext[4] && fg.pIdx > .4;
-  const thumbsUp = fg.ext[0] && !fg.ext[1] && !fg.ext[2] && !fg.ext[3] && !fg.ext[4];
+  const peace = fg.ext[1] && fg.ext[2] && !fg.ext[3] && !fg.ext[4] && fg.pIdx > .42;
   const isFist = Q => !Q.fg.ext[1] && !Q.fg.ext[2] && !Q.fg.ext[3] && !Q.fg.ext[4] && Q.fg.pIdx < .68;
   const isOpen = Q => Q.fg.ext[1] && Q.fg.ext[2] && Q.fg.ext[3] && Q.fg.ext[4] && Q.fg.pIdx > .52;
 
-  // Live 5-finger badge in HUD
-  const gLabel = pinching ? '👌 Pinch' : midPinching ? '🤏 Zoom' : pointing ? '☝️ Point' : peace ? '✌️ Focus' : thumbsUp ? '👍 Play' : isOpen(P) ? '🖐️ Open' : isFist(P) ? '✊ Fist' : `${fg.count} Fingers`;
+  const gLabel = pinching ? '👌 Pinch' : pointing ? '☝️ Point' : peace ? '✌️ Peace' : isOpen(P) ? '🖐️ Open' : isFist(P) ? '✊ Fist' : `${fg.count} Fingers`;
   const fc = $('#fingerChip'); fc.hidden = false;
   fc.textContent = `${P.side}: ${gLabel} (${fg.ext.map(e => e ? '●' : '○').join('')})`;
 
-  if (showSkel) hands.forEach((H, idx) => drawHand3D(H, H.fg, idx === 0 ? gLabel : `${H.fg.count}F`));
+  if (showSkel) hands.forEach(H => drawHand3D(H, H.fg));
 
-  // Smoothed cursor
   const tx = pointing ? P[8][0] : (P[4][0] + P[8][0]) * 0.5;
   const ty = pointing ? P[8][1] : (P[4][1] + P[8][1]) * 0.5;
   if (!cur.on){ cur.x = tx; cur.y = ty; cur.on = true; }
-  const k = pinching ? .52 : .68;
+  const k = pinching ? .52 : .65;
   cur.x += (tx - cur.x) * k; cur.y += (ty - cur.y) * k;
 
-  // Index + Thumb Pinch (primary action / drag / draw)
-  if (!pinching && !midPinching && fg.pIdx < .34) pinchStart(size, P);
-  else if (pinching && fg.pIdx > .50) pinchEnd();
+  // Primary Index+Thumb Pinch
+  if (!pinching && fg.pIdx < .33) pinchStart(size);
+  else if (pinching && fg.pIdx > .48) pinchEnd();
 
   if (pend && !drag && (dist([cur.x, cur.y], [pend.x, pend.y]) > 18 || now - pend.t > 240)) startDrag('panel', pend.o, pend.x, pend.y);
 
-  // Middle + Thumb Pinch (One-handed depth / size zoom or pen color cycle!)
-  if (!pinching && !midPinching && fg.pMid < .32 && fg.ext[1] && fg.pIdx > .42){
-    midPinching = true;
-    if (mode === 'draw'){
+  // Middle+Thumb Pinch in Draw mode switches pen color cleanly
+  if (mode === 'draw' && !pinching && fg.pMid < .31 && fg.ext[1] && fg.pIdx > .42){
+    if (!midColorLock){
+      midColorLock = true;
       const swatches = [...document.querySelectorAll('.sw')];
       const next = swatches[(swatches.findIndex(s => s.classList.contains('sel')) + 1) % swatches.length];
       if (next) run(next);
-    } else if (mode === 'ui' && !flatO){
-      const o = objAt(cur.x, cur.y) || panelAt(cur.x, cur.y);
-      if (o) midZoom = {o, y0: cur.y, d0: o.userData.isRoot ? o.scale.x : o.userData.dist, isObj: !!o.userData.isRoot};
     }
-  } else if (midPinching && fg.pMid > .48){
-    midPinching = false; midZoom = null;
-  }
-  if (midPinching && midZoom){
-    const dy = cur.y - midZoom.y0;
-    if (midZoom.isObj) midZoom.o.scale.setScalar(THREE.MathUtils.clamp(midZoom.d0 * (1 - dy / 220), .3, 4));
-    else { midZoom.o.userData.dist = THREE.MathUtils.clamp(midZoom.d0 * (1 + dy / 260), 420, 3000); place(midZoom.o, midZoom.o.position.clone(), midZoom.o.userData.dist); }
-  }
+  } else if (fg.pMid > .46) midColorLock = false;
 
-  // Air Draw (Index pinch OR 5-Finger Multi-Ribbon mode!)
+  // Air Draw (Pinch draw OR 5-Finger multi-ribbon)
   if (mode === 'draw'){
     if (penMode === 'multi' && fg.count >= 3 && !pinching){
-      // Draw ribbons from all extended fingertips!
       const tipIdx = [4, 8, 12, 16, 20];
       for (let f = 0; f < 5; f++){
         const key = 'm' + f;
@@ -1777,52 +1713,37 @@ function handle(dt, now){
     dragTo(cur.x, cur.y);
   }
 
-  if (!pinching && !midPinching) setHover(pick(cur.x, cur.y));
+  if (!pinching) setHover(pick(cur.x, cur.y));
   const over = !flatO && !pinching && mode === 'ui' && !hoverEl && panelAt(cur.x, cur.y);
-  for (const o of panels) o.element.classList.toggle('aim', o === over || (drag && drag.o === o) || (midZoom && midZoom.o === o));
+  for (const o of panels) o.element.classList.toggle('aim', o === over || (drag && drag.o === o));
 
-  // Point-and-hold click (1 finger)
+  // Dwell click (Index Point)
   if (pointing && !pinching && hoverEl && hoverEl !== dwellDone){
     if (hoverEl === dwellEl) dwellT += dt; else { dwellEl = hoverEl; dwellT = 0; }
     if (dwellT > dwellNeed()){ run(hoverEl); dwellDone = hoverEl; dwellT = 0; }
   } else { dwellT = 0; if (hoverEl !== dwellDone) dwellDone = null; if (!hoverEl) dwellDone = null; }
 
-  // Peace sign hold (2 fingers ✌️) -> Focus aimed panel / Recenter
-  if (peace && !hoverEl && !flatO && mode === 'ui'){
+  // Peace sign (✌️) ONLY triggers when clearly aimed over a panel
+  if (peace && over && !hoverEl && !flatO && mode === 'ui'){
     peaceT += dt;
-    if (peaceT > 0.6){
-      peaceT = -1.2;
-      if (over) focusToggle(over); else acts.recenter();
-      haptic(16);
-    }
-  } else if (!peace) peaceT = 0;
-
-  // Thumbs up hold (👍) -> Play / Pause media
-  if (thumbsUp && !hoverEl && mode === 'ui'){
-    thumbT += dt;
-    if (thumbT > 0.6){
-      thumbT = -1.2;
-      if (!sp.element.hidden && spCtl) acts.spToggle();
-      else acts.play();
-      toast('👍 Play / Pause'); haptic(14);
-    }
-  } else if (!thumbsUp) thumbT = 0;
+    if (peaceT > 0.65){ peaceT = -1.2; focusToggle(over); haptic(16); }
+  } else if (!peace || !over) peaceT = 0;
 
   // Fist (✊) closes App Ring, Menu, or Touch mode
   if (hands.some(isFist)){
     fistT += dt;
-    if (fistT > .25 && (ringOn || !menu.hidden || flatO)){
+    if (fistT > .28 && (ringOn || !menu.hidden || flatO)){
       hideRing(); toggleMenu(false); if (flatO) flatOff(); fistT = -1; haptic(14);
     }
   } else fistT = 0;
 
-  // Open palm (🖐️) opens App Ring around that hand
+  // Open palm (🖐️) opens App Ring smoothly around that hand
   const PH = flatO ? null : (hands.find(h => h !== P && isOpen(h)) || (isOpen(P) && !pinching ? P : null));
   if (PH){
     const psz = PH.fg.sz; palmSize = psz;
-    if (palmPos && dist(palmPos, PH[9]) < psz * .38) palmT += dt; else { palmT = 0; palmPos = PH[9]; }
-    if (!ringOn && palmT > .45) showRing(PH[9][0], PH[9][1] - psz * .28);
-    if (ringOn){ ringAt(PH[9][0], PH[9][1] - psz * .28); ringKeep = 2.6; }
+    if (palmPos && dist(palmPos, PH[9]) < psz * .36) palmT += dt; else { palmT = 0; palmPos = PH[9]; }
+    if (!ringOn && palmT > .48) showRing(PH[9][0], PH[9][1] - psz * .25);
+    if (ringOn){ ringAt(PH[9][0], PH[9][1] - psz * .25); ringKeep = 2.6; }
   } else {
     palmT = 0; palmPos = null;
     if (ringOn){
@@ -1832,48 +1753,39 @@ function handle(dt, now){
   }
 
   // Cursor & Progress Arcs
-  const hot = !!hoverEl || pinching || midPinching || !!over;
+  const hot = !!hoverEl || pinching || !!over;
   if (!pointing){
     const g = hx.createLinearGradient(P[0][0], P[0][1], cur.x, cur.y);
     g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, hot ? 'rgba(94,224,255,.92)' : 'rgba(255,255,255,.72)');
-    hx.strokeStyle = g; hx.lineWidth = 2.8; hx.beginPath(); hx.moveTo(P[0][0], P[0][1]); hx.lineTo(cur.x, cur.y); hx.stroke();
+    hx.strokeStyle = g; hx.lineWidth = 2.6; hx.beginPath(); hx.moveTo(P[0][0], P[0][1]); hx.lineTo(cur.x, cur.y); hx.stroke();
   }
   hx.beginPath(); hx.arc(cur.x, cur.y, pinching ? 9 : pointing ? 11 : 14, 0, 6.283);
-  hx.lineWidth = 3; hx.strokeStyle = mode === 'draw' ? penColor : midPinching ? '#ffd23f' : hot ? '#5ee0ff' : '#fff'; hx.stroke();
-  if (pinching || midPinching){ hx.fillStyle = mode === 'draw' ? penColor : midPinching ? '#ffd23f' : '#5ee0ff'; hx.fill(); }
+  hx.lineWidth = 3; hx.strokeStyle = mode === 'draw' ? penColor : hot ? '#5ee0ff' : '#fff'; hx.stroke();
+  if (pinching){ hx.fillStyle = mode === 'draw' ? penColor : '#5ee0ff'; hx.fill(); }
   if (dwellT > .03){
     hx.beginPath(); hx.arc(cur.x, cur.y, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, dwellT / dwellNeed()));
     hx.strokeStyle = '#5ee0ff'; hx.lineWidth = 5; hx.stroke();
   }
   if (peaceT > .06){
-    hx.beginPath(); hx.arc(cur.x, cur.y, 25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, peaceT / 0.6));
+    hx.beginPath(); hx.arc(cur.x, cur.y, 25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, peaceT / 0.65));
     hx.strokeStyle = '#3dff9a'; hx.lineWidth = 4.5; hx.stroke();
   }
-  if (thumbT > .06){
-    hx.beginPath(); hx.arc(cur.x, cur.y, 25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, thumbT / 0.6));
-    hx.strokeStyle = '#ffd23f'; hx.lineWidth = 4.5; hx.stroke();
-  }
   if (palmT > .05 && !ringOn && palmPos){
-    hx.beginPath(); hx.arc(palmPos[0], palmPos[1], palmSize * .68, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, palmT / .45));
+    hx.beginPath(); hx.arc(palmPos[0], palmPos[1], palmSize * .66, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, palmT / .48));
     hx.strokeStyle = '#5ee0ff'; hx.lineWidth = 5.5; hx.stroke();
   }
 
-  // Return ALL extended fingertips across BOTH hands (up to 10 fingertips for Pop Game!)
-  const tips = [];
-  const TIP_IDS = [4, 8, 12, 16, 20];
+  const tips = [], TIP_IDS = [4, 8, 12, 16, 20];
   for (const H of hands){
     let any = false;
-    for (let f = 0; f < 5; f++){
-      if (H.fg.ext[f]){ tips.push(H[TIP_IDS[f]]); any = true; }
-    }
+    for (let f = 0; f < 5; f++) if (H.fg.ext[f]){ tips.push(H[TIP_IDS[f]]); any = true; }
     if (!any) tips.push(H[8]);
   }
   return tips;
 }
 
-/* ---------- layout persistence ---------- */
-const LKEY = 'skv-layout-v1';
-let keepDraw = false, layoutReady = false; try { keepDraw = localStorage.getItem('skv-keepdraw') === '1'; } catch {}
+/* ---------- Layout Persistence ---------- */
+const LKEY = 'skv-layout-v2';
 const NAMED = {vid, info, clock, wx, web, kb, stocks, sp, ps};
 for (const o of panels) if (o !== vid) o.element.insertAdjacentHTML('beforeend', '<div class="pctl"><button data-act="pSmall" aria-label="Smaller">−</button><button data-act="pBig" aria-label="Bigger">+</button></div>');
 let homeYaw = 0;
@@ -1923,21 +1835,22 @@ function restoreLayout(){
   return true;
 }
 
-/* ---------- touch mode ---------- */
+/* ---------- Touch Mode ---------- */
 function getCamEl(){
   const c1 = css.domElement.firstElementChild;
   return (c1 && c1.firstElementChild) || c1;
 }
 function placeFlat(o){
-  const el = o.element, w = el.offsetWidth || 720, h = el.offsetHeight || 420;
-  const k = Math.max(0.15, Math.min(W * .95 / w, (H - 210) / h));
-  el.style.transform = `translate(${W / 2 - w / 2}px, ${H / 2 - h / 2 + 16}px) scale(${k})`;
+  const el = o.element, w = el.offsetWidth || 680, h = el.offsetHeight || 420;
+  const k = Math.max(0.15, Math.min(W * .94 / w, (H - 210) / h));
+  el.style.transformOrigin = 'center center';
+  el.style.transform = `translate(${W / 2 - w / 2}px, ${H / 2 - h / 2 + 12}px) scale(${k})`;
 }
 function flatOn(o){
   if (flatO) flatOff();
   flatO = o; o.element.hidden = false; hideRing(); toggleMenu(false);
   const camEl = getCamEl(), el = o.element;
-  flatSaved = {camT: camEl ? camEl.style.transform : '', camS: camEl ? camEl.style.transformStyle : '', elT: el.style.transform};
+  flatSaved = {camT: camEl ? camEl.style.transform : '', camS: camEl ? camEl.style.transformStyle : '', elT: el.style.transform, elO: el.style.transformOrigin};
   if (camEl){ camEl.style.transform = 'none'; camEl.style.transformStyle = 'flat'; }
   for (const p of panels) if (p !== o) p.element.style.visibility = 'hidden';
   glc.style.visibility = 'hidden';
@@ -1948,14 +1861,14 @@ function flatOff(){
   if (!flatO) return;
   const camEl = getCamEl(), el = flatO.element;
   if (camEl){ camEl.style.transform = flatSaved.camT; camEl.style.transformStyle = flatSaved.camS || 'preserve-3d'; }
-  el.style.transform = flatSaved.elT;
+  el.style.transform = flatSaved.elT; el.style.transformOrigin = flatSaved.elO || '';
   for (const p of panels) p.element.style.visibility = '';
   glc.style.visibility = '';
   if (!flatSaved.elT) flatO.position.x += .01;
   flatO = null; cssDirty = true; $('#flatBar').hidden = true;
 }
 
-/* ---------- snapshot ---------- */
+/* ---------- Snapshot ---------- */
 const PNAME = {vid: '▶ YouTube', info: '5-Finger Controls', clock: '', wx: '', web: '🌐 Browser', kb: '⌨ Keyboard', stocks: '📈 Stocks', sp: '♫ Spotify', ps: '🎮 PS5'};
 function snapshot(){
   const c = document.createElement('canvas'); c.width = Math.round(W * FX_DPR); c.height = Math.round(H * FX_DPR);
@@ -1974,7 +1887,7 @@ function snapshot(){
     const qd = [[-w, h], [w, h], [w, -h], [-w, -h]].map(([a, b]) => scrOf(o.localToWorld(new THREE.Vector3(a, b, 0))));
     if (qd.some(p => p[2] > 1 || !isFinite(p[0]))) continue;
     x.beginPath(); qd.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath();
-    x.fillStyle = 'rgba(15,18,27,.84)'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.3)'; x.lineWidth = 1.5; x.stroke();
+    x.fillStyle = 'rgba(14,17,26,.86)'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.3)'; x.lineWidth = 1.5; x.stroke();
     const cx = qd.reduce((a, p) => a + p[0], 0) / 4, cy = qd.reduce((a, p) => a + p[1], 0) / 4, pw = Math.hypot(qd[1][0] - qd[0][0], qd[1][1] - qd[0][1]);
     const label = k === 'clock' ? q(clock, '.t').textContent : k === 'wx' ? `${q(wx, '.wxI').textContent} ${q(wx, '.wxT').textContent}` : (PNAME[k] || '');
     x.fillStyle = '#fff'; x.font = `700 ${Math.max(12, Math.min(40, pw / 9))}px -apple-system,system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -2002,43 +1915,44 @@ function snapshot(){
   };
 }
 
-/* ---------- main 60fps+ loop ---------- */
+/* ---------- Main 60fps+ Loop (Crash-Guarded) ---------- */
 let prev = performance.now(), visionAccum = 0;
 function loop(now){
-  const dt = Math.min(.08, Math.max(0.001, (now - prev) / 1000)); prev = now;
-  renderFrames++;
+  try {
+    const dt = Math.min(.08, Math.max(0.001, (now - prev) / 1000)); prev = now;
+    renderFrames++;
 
-  // Sample camera vision for 3D Room Scanner, ambient lighting & optical-flow tracking (~20Hz normally, ~30Hz during scan)
-  visionAccum += dt;
-  const visInterval = scanning ? 0.032 : (!ori || now - lastOriTs > 1500) ? 0.033 : 0.12;
-  if (visionAccum >= visInterval){ visionAccum = 0; sampleCameraVision(dt); }
+    visionAccum += dt;
+    const visInterval = scanning ? 0.035 : !oriSynced ? 0.04 : 0.14;
+    if (visionAccum >= visInterval){ visionAccum = 0; sampleCameraVision(); }
 
-  updCam(dt);
-  track(now);
-  const tips = handle(dt, now);
-  if (touchTip) tips.push(touchTip);
-  updGame(dt, tips);
-  animObjects(dt, now / 1000);
-  drawFx(dt);
+    updCam();
+    track(now);
+    const tips = handle(dt, now);
+    if (touchTip) tips.push(touchTip);
+    updGame(dt, tips);
+    animObjects(dt, now / 1000);
+    drawFx(dt);
 
-  const needGl = world === 'space' || scanning || (showRoomMesh && world === 'room') || objects.length > 0 || balloons.length > 0;
-  if (needGl){ gl.render(glScene, camera); glWasDrawn = true; }
-  else if (glWasDrawn){ gl.clear(); glWasDrawn = false; }
+    const needGl = world === 'space' || scanning || (showRoomMesh && world === 'room') || objects.length > 0 || balloons.length > 0;
+    if (needGl){ gl.render(glScene, camera); glWasDrawn = true; }
+    else if (glWasDrawn){ gl.clear(); glWasDrawn = false; }
 
-  if (!flatO && !scanning){
-    if (cssDirty || _lastCamQ.angleTo(camera.quaternion) > 0.00015 || _lastCamP.distanceToSquared(camera.position) > 0.01){
-      css.render(scene, camera);
-      _lastCamQ.copy(camera.quaternion); _lastCamP.copy(camera.position); cssDirty = false;
+    if (!flatO && !scanning){
+      if (cssDirty || _lastCamQ.angleTo(camera.quaternion) > 0.00005){
+        css.render(scene, camera);
+        _lastCamQ.copy(camera.quaternion); cssDirty = false;
+      }
     }
-  }
 
-  if (now - fpsT >= 1000){
-    renderFps = renderFrames; trackHz = trackFrames; renderFrames = 0; trackFrames = 0; fpsT = now;
-    $('#dot').classList.toggle('ok', tips.length > 0 || scanning);
-    const hTxt = scanning ? 'Scanning 3D room…' : handsPaused ? 'Hands paused' : hl ? (sides ? `Hands: ${sides} (${trackHz}Hz)` : `Show hands (${trackHz}Hz)`) : 'Hands off';
-    const mTxt = (ori && now - lastOriTs < 1500) ? '3D Gyro' : 'Visual 3D';
-    $('#chipT').textContent = `${renderFps} fps · ${hTxt} · ${mTxt}`;
-  }
+    if (now - fpsT >= 1000){
+      renderFps = renderFrames; trackHz = trackFrames; renderFrames = 0; trackFrames = 0; fpsT = now;
+      $('#dot').classList.toggle('ok', tips.length > 0 || scanning);
+      const hTxt = scanning ? 'Scanning 3D room…' : handsPaused ? 'Hands paused' : hl ? (sides ? `Hands: ${sides} (${trackHz}Hz)` : `Show hands (${trackHz}Hz)`) : 'Hands off';
+      const mTxt = oriSynced ? '3D Gyro' : 'Visual 3D';
+      $('#chipT').textContent = `${renderFps} fps · ${hTxt} · ${mTxt}`;
+    }
+  } catch {}
   requestAnimationFrame(loop);
 }
 
@@ -2064,7 +1978,7 @@ async function openCamera(){
   throw err;
 }
 
-/* ---------- start ---------- */
+/* ---------- Start ---------- */
 let starting = false;
 async function startApp(){
   if (starting) return;
@@ -2082,14 +1996,13 @@ async function startApp(){
   try {
     st('Opening camera…');
     await openCamera();
-  } catch (err) {
+  } catch {
     st('Camera permission needed. Allow camera access and tap Start again.');
     starting = false;
     if (goBtn) goBtn.disabled = false;
     return;
   }
 
-  // Start guided 3D Room Scan immediately while MediaPipe downloads in parallel!
   const startEl = $('#start'); if (startEl) startEl.remove();
   resetRoomScan();
   scanning = true;

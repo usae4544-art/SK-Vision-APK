@@ -2,13 +2,18 @@ package com.skvision.app
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Message
+import android.provider.MediaStore
 import android.util.Base64
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -80,7 +85,11 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.addFlags(
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+        )
+        enableHighRefreshRate()
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         root = FrameLayout(this).apply {
@@ -88,6 +97,7 @@ class MainActivity : AppCompatActivity() {
         }
         webView = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
+            setLayerType(View.LAYER_TYPE_HARDWARE, null)
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -104,6 +114,8 @@ class MainActivity : AppCompatActivity() {
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
+            databaseEnabled = true
+            cacheMode = WebSettings.LOAD_DEFAULT
             mediaPlaybackRequiresUserGesture = false
             allowFileAccess = false
             allowContentAccess = true
@@ -114,7 +126,7 @@ class MainActivity : AppCompatActivity() {
             setGeolocationEnabled(true)
         }
 
-        webView.addJavascriptInterface(ShareBridge(), "SKAndroid")
+        webView.addJavascriptInterface(AppBridge(), "SKAndroid")
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
@@ -129,7 +141,7 @@ class MainActivity : AppCompatActivity() {
                 if (!request.isForMainFrame) return false
                 val uri = request.url
                 if (uri.host == "appassets.androidplatform.net") return false
-                openExternal(uri)
+                openExternalUri(uri)
                 return true
             }
         }
@@ -194,7 +206,7 @@ class MainActivity : AppCompatActivity() {
                         v: WebView,
                         req: WebResourceRequest
                     ): Boolean {
-                        openExternal(req.url)
+                        openExternalUri(req.url)
                         v.post { v.destroy() }
                         return true
                     }
@@ -265,6 +277,26 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    private fun enableHighRefreshRate() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val modes = display?.supportedModes ?: return
+                val best = modes.maxByOrNull { it.refreshRate } ?: return
+                window.attributes = window.attributes.apply {
+                    preferredDisplayModeId = best.modeId
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                @Suppress("DEPRECATION")
+                val modes = windowManager.defaultDisplay?.supportedModes ?: return
+                val best = modes.maxByOrNull { it.refreshRate } ?: return
+                window.attributes = window.attributes.apply {
+                    preferredDisplayModeId = best.modeId
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     private fun hideSystemBars() {
         val ctl = WindowInsetsControllerCompat(window, root)
         ctl.hide(WindowInsetsCompat.Type.systemBars())
@@ -285,14 +317,39 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openExternal(uri: Uri) {
+    private fun openExternalUri(uri: Uri) {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, uri))
         } catch (_: Exception) {
         }
     }
 
-    inner class ShareBridge {
+    inner class AppBridge {
+        @JavascriptInterface
+        fun haptic(ms: Long) {
+            runOnUiThread {
+                val code = if (ms >= 15) {
+                    HapticFeedbackConstants.LONG_PRESS
+                } else {
+                    HapticFeedbackConstants.KEYBOARD_TAP
+                }
+                root.performHapticFeedback(code)
+            }
+        }
+
+        @JavascriptInterface
+        fun openExternal(url: String) {
+            runOnUiThread {
+                try {
+                    val uri = Uri.parse(url)
+                    if (uri.scheme == "https" || uri.scheme == "http") {
+                        openExternalUri(uri)
+                    }
+                } catch (_: Exception) {
+                }
+            }
+        }
+
         @JavascriptInterface
         fun shareImage(dataUrl: String) {
             runOnUiThread {
@@ -313,6 +370,38 @@ class MainActivity : AppCompatActivity() {
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                     startActivity(Intent.createChooser(share, "Share SK Vision snapshot"))
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun saveImage(dataUrl: String) {
+            runOnUiThread {
+                try {
+                    val b64 = dataUrl.substringAfter("base64,", "")
+                    if (b64.isEmpty()) return@runOnUiThread
+                    val bytes = Base64.decode(b64, Base64.DEFAULT)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        val name = "SK-Vision-${System.currentTimeMillis()}.jpg"
+                        val cv = ContentValues().apply {
+                            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                            put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+                            put(
+                                MediaStore.MediaColumns.RELATIVE_PATH,
+                                Environment.DIRECTORY_PICTURES + "/SKVision"
+                            )
+                        }
+                        val uri = contentResolver.insert(
+                            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                            cv
+                        )
+                        if (uri != null) {
+                            contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                            return@runOnUiThread
+                        }
+                    }
+                    shareImage(dataUrl)
                 } catch (_: Exception) {
                 }
             }
